@@ -344,6 +344,7 @@
   .who-btn.active{background:white; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,0.08);}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
 
@@ -1432,25 +1433,43 @@
         });
       });
     }
-    const lines = Object.values(grouped).map(item=>{
+    const items = Object.values(grouped).map(item=>{
       let g = item.gramTotal;
-      // si el ingrediente se compra por pieza y solo tenemos gramos, convertir a unidades
+      let qtyLabel;
       const unitW = UNIT_WEIGHTS[item.name.toLowerCase()];
       if(unitW && g > 0){
         const pieces = Math.ceil(g / unitW);
-        return `${item.name}: ${pieces} unidad${pieces>1?'es':''} (${Math.round(g)}g aprox)`;
+        qtyLabel = `${pieces} unidad${pieces>1?'es':''} (${Math.round(g)}g aprox)`;
+      } else if(unitW && item.unitTotal > 0){
+        qtyLabel = `${Math.ceil(item.unitTotal)} unidad${item.unitTotal>1?'es':''}`;
+      } else {
+        const parts = [];
+        if(g > 0) parts.push(`${Math.round(g)}g`);
+        if(item.mlTotal > 0) parts.push(`${Math.round(item.mlTotal)}ml`);
+        if(item.unitTotal > 0) parts.push(`${Math.ceil(item.unitTotal)} unidad${item.unitTotal>1?'es':''}`);
+        qtyLabel = parts.join(' + ');
       }
-      if(unitW && item.unitTotal > 0){
-        return `${item.name}: ${Math.ceil(item.unitTotal)} unidad${item.unitTotal>1?'es':''}`;
-      }
-      const parts = [];
-      if(g > 0) parts.push(`${Math.round(g)}g`);
-      if(item.mlTotal > 0) parts.push(`${Math.round(item.mlTotal)}ml`);
-      if(item.unitTotal > 0) parts.push(`${Math.ceil(item.unitTotal)} unidad${item.unitTotal>1?'es':''}`);
-      return `${item.name}: ${parts.join(' + ')}`;
-    }).sort();
+      return { name: item.name, qtyLabel, display: `${item.name}: ${qtyLabel}`, category: categorizeIngredient(item.name) };
+    }).sort((a,b)=>a.name.localeCompare(b.name));
+    const lines = items.map(i=>i.display);
     const freeformLines = Array.from(freeform).sort();
-    return { lines, freeformLines };
+    return { lines, freeformLines, items };
+  }
+
+  // Clasifica un ingrediente en una categoría de supermercado para el PDF
+  function categorizeIngredient(name){
+    const n = name.toLowerCase();
+    const CATS = [
+      {cat:'🍎 Frutas', words:['manzana','pera','kiwi','melón','plátano','banano','limón','moras','frutos rojos','piña']},
+      {cat:'🥬 Verduras', words:['tomate','cebolla','pepino','calabacín','berenjena','camote','papa','yuca','espinaca','brócoli','zanahoria','apio','lechuga','pimiento','champiñones','ajo','aguacate','espárragos','coliflor']},
+      {cat:'🥩 Proteínas', words:['pollo','pechuga','carne','res','salmón','atún','camarones','huevo','claras','garbanzos','lentejas','frijoles','tofu','tempeh','pavo','jamón','chicharrón','hamburguesa','milanesa','salchicha','falafel','pescado']},
+      {cat:'🌾 Granos y carbohidratos', words:['arroz','avena','quinoa','pan','tortilla','espagueti','pasta','granola']},
+      {cat:'🥛 Lácteos', words:['yogur','queso','leche']},
+    ];
+    for(const c of CATS){
+      if(c.words.some(w=>n.includes(w))) return c.cat;
+    }
+    return '🧂 Otros';
   }
 
   document.getElementById('shoppingListBtn').onclick = (e)=>{
@@ -1474,37 +1493,101 @@
   };
   document.getElementById('shoppingPdfBtn').onclick = ()=>{
     const bank = currentUser === 'miguel' ? MEAL_BANK_VEG : MEAL_BANK;
-    const { lines, freeformLines } = buildShoppingList(bank);
+    const { items, freeformLines } = buildShoppingList(bank);
     try{
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
-      let y = 20;
-      doc.setFontSize(16);
-      doc.text(`Lista de compras · ${USER_LABELS[currentUser]}`, 14, y);
-      y += 6;
+      const pageW = doc.internal.pageSize.getWidth();
+      const CORAL = [255,107,107], PEACH = [255,184,107], INK = [43,43,58], SOFT = [138,138,160], CREAM = [255,248,240];
+
+      // --- Encabezado con banda de color ---
+      doc.setFillColor(...CORAL);
+      doc.rect(0, 0, pageW, 38, 'F');
+      doc.setTextColor(255,255,255);
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(20);
+      doc.text('Nutre', 14, 18);
       doc.setFontSize(10);
-      doc.setTextColor(120);
-      doc.text('Nutre · próximos 7 días', 14, y);
-      doc.setTextColor(0);
-      y += 10;
-      doc.setFontSize(12);
-      lines.forEach(line=>{
-        if(y > 280){ doc.addPage(); y = 20; }
-        doc.text('• ' + line, 14, y);
-        y += 8;
-      });
-      if(freeformLines.length){
-        y += 4;
-        doc.setFontSize(13);
-        doc.text('Condimentos y al gusto', 14, y);
-        y += 8;
-        doc.setFontSize(12);
-        freeformLines.forEach(line=>{
+      doc.setFont('helvetica','normal');
+      doc.text('Lista de compras · próximos 7 días', 14, 26);
+      const today = new Date();
+      const dateStr = today.toLocaleDateString('es-ES', {day:'numeric', month:'long', year:'numeric'});
+      doc.setFontSize(9);
+      doc.text(dateStr, 14, 32);
+      // etiqueta de usuario a la derecha
+      doc.setFillColor(255,255,255);
+      doc.roundedRect(pageW-58, 12, 44, 14, 7, 7, 'F');
+      doc.setTextColor(...CORAL);
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(11);
+      doc.text(USER_LABELS[currentUser], pageW-58+22, 21, {align:'center'});
+
+      let y = 50;
+
+      // --- Agrupar items por categoría en el orden definido ---
+      const order = ['🍎 Frutas','🥬 Verduras','🥩 Proteínas','🌾 Granos y carbohidratos','🥛 Lácteos','🧂 Otros'];
+      order.forEach(cat=>{
+        const catItems = items.filter(i=>i.category===cat);
+        if(catItems.length === 0) return;
+        if(y > 265){ doc.addPage(); y = 20; }
+        // título de categoría
+        doc.setFillColor(...CREAM);
+        doc.roundedRect(14, y-6, pageW-28, 10, 3, 3, 'F');
+        doc.setTextColor(...INK);
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(11);
+        doc.text(cat, 18, y+1);
+        y += 12;
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(11);
+        catItems.forEach((it, idx)=>{
           if(y > 280){ doc.addPage(); y = 20; }
-          doc.text('• ' + line, 14, y);
-          y += 8;
+          // casilla para marcar
+          doc.setDrawColor(...PEACH);
+          doc.setLineWidth(0.6);
+          doc.roundedRect(18, y-4, 5, 5, 1, 1);
+          doc.setTextColor(...INK);
+          doc.text(it.name, 28, y);
+          doc.setTextColor(...SOFT);
+          doc.setFontSize(9.5);
+          doc.text(it.qtyLabel, 28, y+4.2);
+          doc.setFontSize(11);
+          y += 11;
+        });
+        y += 3;
+      });
+
+      if(freeformLines.length){
+        if(y > 265){ doc.addPage(); y = 20; }
+        doc.setFillColor(...CREAM);
+        doc.roundedRect(14, y-6, pageW-28, 10, 3, 3, 'F');
+        doc.setTextColor(...INK);
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(11);
+        doc.text('🧂 Condimentos y al gusto', 18, y+1);
+        y += 12;
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(11);
+        freeformLines.forEach(name=>{
+          if(y > 280){ doc.addPage(); y = 20; }
+          doc.setDrawColor(...PEACH);
+          doc.setLineWidth(0.6);
+          doc.roundedRect(18, y-4, 5, 5, 1, 1);
+          doc.setTextColor(...INK);
+          doc.text(name, 28, y);
+          y += 9;
         });
       }
+
+      // --- Pie de página con numeración ---
+      const pageCount = doc.internal.getNumberOfPages();
+      for(let p=1; p<=pageCount; p++){
+        doc.setPage(p);
+        doc.setTextColor(...SOFT);
+        doc.setFontSize(8);
+        doc.text(`Nutre · página ${p} de ${pageCount}`, pageW/2, 292, {align:'center'});
+      }
+
       doc.save(`lista-compras-${USER_LABELS[currentUser].toLowerCase()}.pdf`);
     }catch(err){
       alert('No se pudo generar el PDF. Intenta de nuevo.');
