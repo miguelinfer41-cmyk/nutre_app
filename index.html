@@ -49,10 +49,37 @@
     display:flex;
     align-items:center;
     gap:4px;
+    animation: pulseGlow 2.2s ease-in-out infinite;
   }
+  @keyframes pulseGlow{
+    0%,100%{ box-shadow: 0 0 0 0 rgba(255,107,107,0.35); }
+    50%{ box-shadow: 0 0 0 8px rgba(255,107,107,0); }
+  }
+  @keyframes shimmerBg{
+    0%{ background-position: 0% 50%; }
+    50%{ background-position: 100% 50%; }
+    100%{ background-position: 0% 50%; }
+  }
+  .badge-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; margin-top:8px; }
+  .badge-card{
+    background:white; border-radius:16px; padding:14px 8px; text-align:center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    opacity:0.35; filter:grayscale(1);
+    transition: transform 0.2s ease;
+  }
+  .badge-card.unlocked{
+    opacity:1; filter:none;
+    background: linear-gradient(160deg, #FFF8F0, #FFE9D6);
+    box-shadow: 0 4px 14px rgba(255,107,107,0.18);
+  }
+  .badge-card .bicon{ font-size:30px; display:block; margin-bottom:6px; }
+  .badge-card .bname{ font-size:11px; font-weight:700; line-height:1.2; }
+  .badge-card .bdesc{ font-size:9px; color:var(--soft); margin-top:2px; line-height:1.2; }
   .container{padding: 0 18px;}
   .hero-card{
-    background: linear-gradient(135deg, var(--mint) 0%, var(--leaf) 100%);
+    background: linear-gradient(120deg, var(--mint) 0%, var(--leaf) 45%, #2E8B7A 100%);
+    background-size: 200% 200%;
+    animation: shimmerBg 6s ease infinite;
     border-radius:24px;
     padding:22px;
     color:white;
@@ -355,6 +382,7 @@
   <button class="tab active"><div class="tab-icon">🏠</div>Hoy</button>
   <button class="tab" id="tabHistory"><div class="tab-icon">📊</div>Progreso</button>
   <button class="tab" id="tabReminders"><div class="tab-icon">⏰</div>Horarios</button>
+  <button class="tab" id="tabAchievements"><div class="tab-icon">🏆</div>Logros</button>
 </div>
  
 <!-- Modal: detalle de receta -->
@@ -428,13 +456,24 @@
   </div>
 </div>
  
+<!-- Modal: logros -->
+<div class="modal-bg" id="achievementsModalBg">
+  <div class="modal">
+    <h3>🏆 Tus logros</h3>
+    <div class="badge-grid" id="badgeGrid"></div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" id="achievementsCloseBtn" style="flex:1;">Cerrar</button>
+    </div>
+  </div>
+</div>
+ 
 <script>
 (function(){
   const USERS = ['miguel','enamorada'];
   const USER_LABELS = {miguel: 'Miguel', enamorada: 'Daniela'};
   let currentUser = 'enamorada';
-  const todayKey = () => {
-    const d = new Date();
+  const todayKey = (d) => {
+    d = d || new Date();
     const y = d.getFullYear();
     const m = String(d.getMonth()+1).padStart(2,'0');
     const day = String(d.getDate()).padStart(2,'0');
@@ -451,41 +490,134 @@
   const EMOJIS = ['🥗','🍳','🍲','🍗','🥩','🍚','🥑','🍎','🥪','🍜','🥞','🍕'];
   let selectedEmoji = EMOJIS[0];
  
+  // Banco de comidas VEGETARIANO (lacto-ovo) para Miguel
+  const MEAL_BANK_VEG = {
+    desayuno: [
+      {emoji:'🍳', name:'Huevos revueltos con espinaca y tostada integral', cal:380, protein:24, carbs:34, fat:16,
+        ingredients:['2 huevos enteros + 2 claras','1 taza de espinaca','2 rebanadas de pan integral','Sal y pimienta'],
+        steps:['Saltea la espinaca en una sartén con una gota de aceite 1-2 minutos hasta que reduzca.','Bate los huevos y las claras con sal y pimienta.','Vierte sobre la espinaca y cocina a fuego medio-bajo revolviendo suavemente hasta lograr la textura que prefieras.','Tuesta el pan integral y sirve al lado.']},
+      {emoji:'🥣', name:'Yogur griego con granola y frutos rojos', cal:360, protein:24, carbs:40, fat:9,
+        ingredients:['200g de yogur griego natural','1/3 taza de granola','1/2 taza de frutos rojos','Miel al gusto'],
+        steps:['Coloca el yogur griego en un bowl o vaso.','Agrega la granola encima justo antes de servir para que quede crujiente.','Corona con los frutos rojos frescos.','Rocía un poco de miel si quieres un toque dulce extra.']},
+      {emoji:'🥞', name:'Panqueques de avena y proteína vegetal con fruta', cal:370, protein:26, carbs:42, fat:8,
+        ingredients:['1 scoop de proteína vegetal en polvo','1/2 taza de avena molida','1 huevo','Fruta al gusto'],
+        steps:['Licúa la avena molida, la proteína, el huevo y un poco de agua hasta lograr una mezcla homogénea.','Calienta una sartén antiadherente a fuego medio-bajo con una gota de aceite.','Vierte porciones pequeñas y cocina 1-2 minutos hasta que salgan burbujas, voltea y cocina 1-2 minutos más.','Sirve apilados con fruta fresca encima.']},
+      {emoji:'🥑', name:'Toast de aguacate con huevo pochado', cal:360, protein:18, carbs:30, fat:18,
+        ingredients:['2 rebanadas de pan integral','1/2 aguacate','1 huevo pochado','Sal y limón'],
+        steps:['Pon a hervir agua con un chorrito de vinagre para pochar el huevo.','Crea un remolino en el agua y desliza el huevo con cuidado; cocina 3 minutos.','Tuesta el pan mientras se pocha el huevo.','Machaca el aguacate con sal y limón, únta lo sobre el pan.','Coloca el huevo pochado encima y sirve.']},
+      {emoji:'🧇', name:'Tostadas francesas integrales con canela', cal:340, protein:16, carbs:44, fat:11,
+        ingredients:['2 rebanadas de pan integral','1 huevo','1/4 taza de leche','Canela y fruta al gusto'],
+        steps:['Bate el huevo con la leche y una pizca de canela en un plato hondo.','Remoja cada rebanada de pan en la mezcla por ambos lados unos segundos.','Cocina en sartén antiadherente a fuego medio 2-3 minutos por lado hasta dorar.','Sirve con fruta fresca picada encima.']},
+      {emoji:'🫓', name:'Hummus con pan pita integral y vegetales', cal:350, protein:14, carbs:42, fat:14,
+        ingredients:['1/2 taza de hummus','1 pan pita integral','Zanahoria y pepino en bastones','Aceite de oliva'],
+        steps:['Corta la zanahoria y el pepino en bastones.','Calienta ligeramente el pan pita en sartén seca 30 segundos por lado.','Sirve el hummus en un bowl con un chorrito de aceite de oliva encima.','Acompaña con el pan pita cortado en triángulos y los bastones de vegetales para untar.']},
+      {emoji:'🍓', name:'Smoothie bowl de proteína vegetal y frutos rojos', cal:330, protein:24, carbs:38, fat:7,
+        ingredients:['1 scoop de proteína vegetal','1 taza de frutos rojos congelados','1/2 banano','Granola para decorar'],
+        steps:['Licúa la proteína, los frutos rojos congelados y el banano con un poco de agua o leche vegetal hasta lograr una textura espesa tipo helado.','Sirve en un bowl.','Decora con granola y más fruta fresca encima.']},
+    ],
+    almuerzo: [
+      {emoji:'🍚', name:'Bowl de garbanzos, arroz integral y vegetales asados', cal:520, protein:22, carbs:70, fat:14,
+        ingredients:['1 taza de garbanzos cocidos','3/4 taza de arroz integral','Pimientos y calabacín asados','1 cda de aceite de oliva'],
+        steps:['Precalienta el horno a 200°C y corta los pimientos y calabacín en trozos.','Hornea los vegetales 15-18 minutos con una gota de aceite, sal y pimienta.','Calienta el arroz integral y los garbanzos escurridos.','Arma el bowl con el arroz de base, los garbanzos y los vegetales asados encima.','Termina con un chorrito de aceite de oliva.']},
+      {emoji:'🧆', name:'Falafel al horno con ensalada y tahini', cal:500, protein:20, carbs:52, fat:20,
+        ingredients:['6 piezas de falafel (garbanzo)','Ensalada verde mixta','2 cdas de salsa tahini','Limón'],
+        steps:['Hornea el falafel según las instrucciones del paquete (usualmente 15-20 min a 200°C) o fríelo con poco aceite.','Lava y prepara la ensalada verde mixta.','Mezcla la salsa tahini con un poco de jugo de limón y agua para aligerarla.','Sirve el falafel sobre la ensalada y rocía con la salsa tahini.']},
+      {emoji:'🍝', name:'Pasta integral con lentejas y salsa de tomate', cal:530, protein:24, carbs:78, fat:9,
+        ingredients:['80g de pasta integral','1/2 taza de lentejas cocidas','Salsa de tomate natural','Ajo y albahaca'],
+        steps:['Cocina la pasta integral en agua con sal según el tiempo del paquete.','En una sartén, sofríe ajo picado en una gota de aceite 30 segundos.','Agrega la salsa de tomate y las lentejas cocidas, cocina 5-6 minutos a fuego medio.','Escurre la pasta y mézclala con la salsa.','Sirve con albahaca fresca picada encima.']},
+      {emoji:'🌯', name:'Burrito bowl de frijoles negros y queso', cal:540, protein:26, carbs:62, fat:16,
+        ingredients:['1/2 taza de frijoles negros','1/2 taza de arroz','Queso fresco rallado','Pico de gallo'],
+        steps:['Calienta los frijoles negros y el arroz.','Prepara el pico de gallo picando tomate, cebolla y cilantro con limón.','Arma el bowl con arroz de base, frijoles encima, queso fresco rallado y corona con el pico de gallo.']},
+      {emoji:'🥗', name:'Ensalada de quinoa, garbanzo y queso feta', cal:480, protein:20, carbs:52, fat:18,
+        ingredients:['1/2 taza de quinoa cocida','80g de garbanzos','Pepino, tomate cherry y queso feta','Aceite de oliva y limón'],
+        steps:['Cocina la quinoa y déjala enfriar un poco.','Escurre los garbanzos y corta el pepino y tomate en trozos.','Mezcla todo en un bowl grande junto con el queso feta desmenuzado.','Aliña con aceite de oliva, limón, sal y pimienta.']},
+      {emoji:'🍛', name:'Curry de garbanzo y espinaca con arroz', cal:510, protein:20, carbs:66, fat:15,
+        ingredients:['1 taza de garbanzos cocidos','1 taza de espinaca','1/2 taza de leche de coco light','Curry en polvo y arroz'],
+        steps:['Sofríe cebolla y ajo en una gota de aceite 2-3 minutos.','Agrega curry en polvo y cocina 30 segundos removiendo.','Incorpora los garbanzos, la leche de coco y un poco de agua, cocina 10 minutos a fuego medio-bajo.','Agrega la espinaca los últimos 2 minutos hasta que reduzca.','Sirve sobre arroz cocido.']},
+      {emoji:'🍕', name:'Pizza integral de vegetales y queso mozzarella', cal:550, protein:24, carbs:60, fat:20,
+        ingredients:['1 base de pizza integral individual','Salsa de tomate','Pimientos, champiñones y cebolla','Queso mozzarella rallado'],
+        steps:['Precalienta el horno a 220°C.','Unta la base con salsa de tomate.','Distribuye los vegetales cortados en tiras finas y el queso mozzarella encima.','Hornea 10-12 minutos hasta que el queso se derrita y dore ligeramente.']},
+    ],
+    cena: [
+      {emoji:'🥗', name:'Ensalada tibia de garbanzo, espinaca y queso feta', cal:380, protein:20, carbs:32, fat:18,
+        ingredients:['1 taza de garbanzos cocidos','2 tazas de espinaca','30g de queso feta','Aceite de oliva'],
+        steps:['Calienta una gota de aceite en sartén y saltea los garbanzos 2-3 minutos hasta que doren ligeramente.','Agrega la espinaca y saltea 1 minuto hasta que reduzca su tamaño.','Retira del fuego, coloca en un bowl y agrega el queso feta desmenuzado.','Aliña con aceite de oliva, sal y pimienta.']},
+      {emoji:'🍳', name:'Tortilla española ligera de papa y cebolla', cal:340, protein:16, carbs:28, fat:18,
+        ingredients:['2 huevos + 2 claras','1 papa mediana','1/2 cebolla','Sal y pimienta'],
+        steps:['Corta la papa y la cebolla en láminas finas.','Cocina en sartén con una gota de aceite a fuego medio-bajo 10-12 minutos, tapado, hasta que la papa esté tierna.','Bate los huevos y claras con sal, mezcla con la papa y cebolla ya cocidas.','Vierte todo de nuevo en la sartén y cocina 3-4 minutos por lado a fuego bajo hasta que cuaje.']},
+      {emoji:'🍲', name:'Sopa de vegetales con quinoa', cal:310, protein:14, carbs:40, fat:6,
+        ingredients:['1/3 taza de quinoa','Zanahoria, apio y calabacín','Caldo de vegetales','Especias al gusto'],
+        steps:['Pica los vegetales en cubos pequeños.','Sofríe en una olla con una gota de aceite 3-4 minutos.','Agrega el caldo de vegetales y la quinoa cruda enjuagada.','Cocina 15 minutos a fuego medio hasta que la quinoa esté tierna, y sirve caliente.']},
+      {emoji:'🥑', name:'Tostadas de aguacate y huevo con tomate', cal:350, protein:16, carbs:30, fat:19,
+        ingredients:['2 rebanadas de pan integral','1/2 aguacate','1 huevo','Tomate en rodajas'],
+        steps:['Tuesta el pan integral.','Cocina el huevo a tu gusto (frito con poca sal o revuelto).','Machaca el aguacate y únta lo sobre el pan.','Coloca el tomate en rodajas y el huevo encima, sazona y sirve.']},
+      {emoji:'🧀', name:'Berenjena gratinada con queso y salsa de tomate', cal:330, protein:18, carbs:22, fat:18,
+        ingredients:['1 berenjena mediana','Salsa de tomate natural','Queso mozzarella rallado','Orégano'],
+        steps:['Corta la berenjena en rodajas y colócalas en una bandeja para horno.','Cubre cada rodaja con salsa de tomate y queso mozzarella.','Hornea a 200°C por 15-18 minutos hasta que el queso dore y la berenjena esté tierna.','Espolvorea orégano antes de servir.']},
+      {emoji:'🍜', name:'Sopa miso con tofu y vegetales', cal:280, protein:20, carbs:20, fat:12,
+        ingredients:['1 cda de pasta miso','100g de tofu firme en cubos','Champiñones y cebollín','Alga wakame (opcional)'],
+        steps:['Calienta agua sin que hierva fuerte (el miso pierde propiedades si hierve mucho).','Disuelve la pasta miso en un poco de esa agua tibia aparte, luego incorpórala a la olla.','Agrega el tofu en cubos y los champiñones, cocina 3-4 minutos a fuego bajo.','Sirve con cebollín picado encima.']},
+      {emoji:'🥙', name:'Pita rellena de hummus, falafel y vegetales', cal:400, protein:18, carbs:44, fat:16,
+        ingredients:['1 pan pita integral','3 piezas de falafel','2 cdas de hummus','Lechuga y tomate'],
+        steps:['Calienta el falafel al horno o sartén con poco aceite.','Abre el pan pita formando un bolsillo.','Unta hummus dentro del pita.','Rellena con el falafel, lechuga y tomate en tiras.']},
+    ]
+  };
+ 
   const RECIPES = [
-    {emoji:'🥗', name:'Bowl mediterráneo', cal:380, protein:24, carbs:38, fat:14, category:['almuerzo','cena'],
+    {emoji:'🥗', name:'Bowl mediterráneo', cal:380, protein:24, carbs:38, fat:14, category:['almuerzo','cena'], vegetarian:false,
       ingredients:['120g de pollo a la plancha','80g de garbanzos cocidos','Pepino, tomate y cebolla morada','1 cda de aceite de oliva','Queso feta al gusto'],
       steps:['Saca el pollo del refrigerador 10 minutos antes de cocinar para que esté a temperatura ambiente y se cocine parejo.','Sécalo con papel absorbente (esto ayuda a que dore en vez de cocerse al vapor) y salpimienta ambos lados generosamente.','Calienta una sartén antiadherente a fuego medio-alto durante 2 minutos con unas gotas de aceite de oliva.','Coloca el pollo en la sartén y NO lo muevas los primeros 5-6 minutos, para que se forme una costra dorada.','Voltea con una espátula y cocina 5-6 minutos más por el otro lado, hasta que al presionar el centro salga jugo transparente (no rosado).','Retira el pollo del fuego y déjalo reposar 3 minutos sobre una tabla antes de cortarlo — esto evita que pierda sus jugos al cortarlo.','Mientras reposa el pollo, escurre y enjuaga los garbanzos bajo agua fría en un colador.','Pica el pepino, tomate y cebolla morada en cubos pequeños y del mismo tamaño para que se integren bien.','Corta el pollo ya reposado en tiras finas contra la fibra de la carne (esto lo hace más tierno al morder).','En un bowl hondo, coloca primero los garbanzos como base, distribuye el pollo en tiras encima y acomoda los vegetales alrededor.','Rocía con 1 cucharada de aceite de oliva en forma de hilo por toda la superficie.','Termina desmenuzando el queso feta con los dedos o un tenedor sobre todo el bowl, y sirve de inmediato.']},
-    {emoji:'🍳', name:'Tortilla de espinaca', cal:290, protein:22, carbs:10, fat:18, category:['desayuno'],
+    {emoji:'🍳', name:'Tortilla de espinaca', cal:290, protein:22, carbs:10, fat:18, category:['desayuno'], vegetarian:true,
       ingredients:['3 claras + 1 huevo entero','1 taza de espinaca','Champiñones salteados','Sal, pimienta y orégano'],
       steps:['Lava bien la espinaca en un colador bajo agua fría y déjala escurrir.','Limpia los champiñones con un paño húmedo (evita mojarlos mucho, absorben agua) y córtalos en láminas finas y parejas.','Calienta una sartén antiadherente a fuego medio con una gota de aceite de oliva durante 1-2 minutos.','Agrega primero los champiñones y saltea 2-3 minutos sin tapar, moviendo ocasionalmente, hasta que suelten su agua.','Sigue cocinando 1-2 minutos más hasta que esa agua se evapore por completo y los champiñones empiecen a dorar ligeramente.','Añade la espinaca a la sartén y saltea 1-2 minutos, revolviendo, hasta que reduzca notablemente su tamaño.','Retira los vegetales del fuego y pásalos a un plato; limpia la sartén con papel si quedó muy líquida.','En un bowl aparte, casca el huevo entero y agrega las claras; bate con un tenedor 30-40 segundos hasta que se vea espumoso.','Sazona el huevo batido con sal, pimienta y una pizca de orégano, mezclando bien.','Vuelve a poner la sartén a fuego medio-bajo (importante bajar el fuego para que no se queme por fuera antes de cuajar por dentro) con una gota más de aceite.','Regresa los vegetales salteados a la sartén, distribúyelos parejo, y vierte la mezcla de huevo encima cubriendo todo.','Tapa la sartén y cocina 3-4 minutos sin remover, hasta que los bordes estén firmes y el centro casi cuajado.','Con una espátula, dobla la tortilla cuidadosamente por la mitad y cocina 30-60 segundos más de cada lado para sellar.','Retira del fuego y sirve caliente.']},
-    {emoji:'🍗', name:'Pollo al limón + quinoa', cal:420, protein:38, carbs:40, fat:11, category:['almuerzo','cena'],
+    {emoji:'🍗', name:'Pollo al limón + quinoa', cal:420, protein:38, carbs:40, fat:11, category:['almuerzo','cena'], vegetarian:false,
       ingredients:['150g de pechuga de pollo','1/2 taza de quinoa cocida','Jugo de 1 limón','Brócoli al vapor','Ajo y especias al gusto'],
       steps:['En un bowl, mezcla el jugo de 1 limón entero con 1 diente de ajo bien picado, sal, pimienta y una pizca de orégano o tomillo.','Coloca la pechuga de pollo en la marinada, asegurándote de cubrirla por ambos lados, y déjala reposar 10-15 minutos en el refrigerador (si tienes más tiempo, hasta 1 hora es mejor).','Mientras marina, enjuaga 1/2 taza de quinoa cruda bajo agua fría en un colador fino (esto quita el sabor amargo natural del grano).','Coloca la quinoa en una olla pequeña con el doble de agua (proporción 1:2) y una pizca de sal; lleva a hervor.','Baja el fuego a mínimo, tapa la olla y cocina 12-15 minutos hasta que el agua se absorba por completo.','Retira del fuego, deja reposar tapada 5 minutos más, y luego esponja con un tenedor antes de servir.','Corta el brócoli en floretes medianos y colócalo en una vaporera o colador sobre agua hirviendo.','Cuece al vapor 4-5 minutos hasta que esté tierno pero aún firme al morder (evita que se pase, pierde nutrientes y color).','Retira el pollo de la marinada dejando que escurra el exceso de líquido.','Calienta una sartén a fuego medio-alto con una gota de aceite y cocina el pollo 5-6 minutos por el primer lado sin moverlo.','Voltea y cocina 5-6 minutos más por el otro lado, hasta que esté dorado por fuera y sin partes rosadas por dentro.','Deja reposar el pollo 3 minutos fuera del fuego, córtalo en tiras diagonales y sirve sobre la quinoa junto al brócoli al vapor.']},
-    {emoji:'🥑', name:'Toast de aguacate', cal:310, protein:14, carbs:32, fat:15, category:['desayuno'],
+    {emoji:'🥑', name:'Toast de aguacate', cal:310, protein:14, carbs:32, fat:15, category:['desayuno'], vegetarian:true,
       ingredients:['2 rebanadas de pan integral','1/2 aguacate','1 huevo pochado','Semillas de chía','Sal y limón'],
       steps:['Pon a hervir agua en una olla pequeña (que cubra al menos 6-7 cm de profundidad) con un chorrito de vinagre blanco, que ayuda a que la clara no se disperse.','Casca el huevo en una taza pequeña o cuenco individual — nunca directamente sobre el agua, así evitas romper la yema por accidente.','Cuando el agua esté en un hervor muy suave (pequeñas burbujas, no un hervor fuerte), usa una cuchara para crear un remolino suave en el centro.','Desliza el huevo con cuidado desde la taza hacia el centro del remolino; el movimiento del agua ayuda a que la clara envuelva la yema.','Cocina exactamente 3 minutos sin tocarlo para lograr yema líquida y clara firme (4 minutos si la prefieres más cuajada).','Retira el huevo con una espumadera, dejando escurrir el exceso de agua, y colócalo sobre un papel absorbente mientras preparas el resto.','Mientras se pocha el huevo, tuesta las 2 rebanadas de pan integral en tostadora o sartén hasta que estén doradas y crujientes.','En un bowl pequeño, machaca el medio aguacate con un tenedor, agregando sal y unas gotas de jugo de limón (el limón también evita que se oxide y se ponga café).','Mezcla hasta lograr una pasta con textura — no es necesario que quede totalmente lisa, un poco de textura se siente mejor.','Unta generosamente el aguacate machacado sobre las tostadas calientes.','Coloca el huevo pochado con cuidado encima de cada tostada.','Espolvorea las semillas de chía por encima y un toque final de sal, y sirve de inmediato mientras el pan sigue crujiente.']},
-    {emoji:'🍲', name:'Sopa de lentejas', cal:260, protein:18, carbs:36, fat:5, category:['almuerzo','cena'],
+    {emoji:'🍲', name:'Sopa de lentejas', cal:260, protein:18, carbs:36, fat:5, category:['almuerzo','cena'], vegetarian:true,
       ingredients:['1 taza de lentejas cocidas','Zanahoria y apio picado','Caldo de vegetales','Comino y laurel'],
       steps:['Pica la zanahoria y el apio en cubos pequeños y de tamaño uniforme, para que se cocinen parejo.','Calienta una olla mediana a fuego medio con una gota de aceite de oliva durante 1 minuto.','Agrega la zanahoria y el apio picados, y sofríe 3-4 minutos moviendo ocasionalmente, hasta que empiecen a ablandar y tomar un poco de color.','Incorpora las lentejas ya cocidas a la olla junto con el caldo de vegetales, removiendo para que todo se integre bien.','Añade el comino molido al gusto (empieza con media cucharadita) y una hoja de laurel entera.','Sube el fuego a medio-alto hasta que la sopa rompa en hervor.','En cuanto hierva, baja el fuego a lento, tapa parcialmente la olla y cocina 15 minutos, removiendo cada tanto para que no se pegue el fondo.','Si notas que la sopa está quedando muy espesa, agrega un poco más de caldo o agua caliente para ajustar la consistencia.','Prueba la sopa y ajusta la sal y el comino según tu gusto.','Retira la hoja de laurel antes de servir (no se come) y sirve bien caliente, opcionalmente con un chorrito de limón encima.']},
-    {emoji:'🥞', name:'Panqueques de proteína con fruta', cal:340, protein:28, carbs:36, fat:8, category:['desayuno'],
+    {emoji:'🥞', name:'Panqueques de proteína con fruta', cal:340, protein:28, carbs:36, fat:8, category:['desayuno'], vegetarian:true,
       ingredients:['1 scoop de proteína en polvo','1/2 taza de avena molida','1 huevo','Fruta al gusto'],
       steps:['Muele la avena en la licuadora hasta obtener textura de harina fina si aún está en hojuelas.','Licúa la avena molida, la proteína, el huevo y un poco de agua (1/3 de taza aprox) hasta que quede homogéneo.','Deja reposar la mezcla 2-3 minutos para que la avena absorba líquido y espese ligeramente.','Calienta una sartén antiadherente a fuego medio-bajo con una gota de aceite.','Vierte pequeñas porciones (3-4 cucharadas) formando panqueques pequeños.','Cocina 1-2 minutos hasta que salgan burbujas en la superficie, voltea con cuidado y cocina 1-2 minutos más.','Repite hasta terminar la mezcla, apílalos y sirve con fruta fresca picada encima.']},
-    {emoji:'🌮', name:'Tacos de pollo con vegetales', cal:440, protein:36, carbs:38, fat:14, category:['almuerzo','cena'],
+    {emoji:'🌮', name:'Tacos de pollo con vegetales', cal:440, protein:36, carbs:38, fat:14, category:['almuerzo','cena'], vegetarian:false,
       ingredients:['150g de pechuga de pollo','3 tortillas de maíz pequeñas','Pimientos y cebolla','Especias para tacos'],
       steps:['Corta el pollo en tiras delgadas y sazona con especias para tacos (comino, pimentón, ajo en polvo, orégano).','Corta los pimientos y la cebolla en tiras finas.','Calienta una sartén a fuego medio-alto con una gota de aceite.','Cocina el pollo 4-5 minutos moviendo hasta que esté dorado y bien cocido; retira y reserva.','En la misma sartén, saltea los pimientos y cebolla 3-4 minutos hasta que ablanden.','Regresa el pollo a la sartén, mezcla todo y cocina 1 minuto más para integrar sabores.','Calienta las tortillas de maíz en un comal o sartén seca 20-30 segundos por lado.','Arma los tacos con el pollo y vegetales, y sirve con limón al gusto.']},
-    {emoji:'🍜', name:'Ensalada de quinoa con vegetales y garbanzo', cal:400, protein:20, carbs:48, fat:14, category:['almuerzo','cena'],
+    {emoji:'🍜', name:'Ensalada de quinoa con vegetales y garbanzo', cal:400, protein:20, carbs:48, fat:14, category:['almuerzo','cena'], vegetarian:true,
       ingredients:['1/2 taza de quinoa cocida','80g de garbanzos cocidos','Pepino, tomate cherry y cilantro','Jugo de limón y aceite de oliva'],
       steps:['Enjuaga la quinoa cruda bajo agua fría y cocínala en agua (proporción 1:2) 12-15 minutos hasta que absorba el líquido.','Deja reposar tapada 5 minutos y esponja con un tenedor; deja enfriar un poco.','Escurre y enjuaga los garbanzos.','Corta el pepino en cubos y los tomates cherry por la mitad.','Pica finamente el cilantro fresco.','En un bowl grande, mezcla la quinoa, los garbanzos, el pepino, los tomates y el cilantro.','Aliña con jugo de limón, aceite de oliva, sal y pimienta al gusto, mezclando bien antes de servir.']},
-    {emoji:'🍫', name:'Batido de proteína con avena y frutos rojos', cal:310, protein:30, carbs:32, fat:6, category:['desayuno'],
+    {emoji:'🍫', name:'Batido de proteína con avena y frutos rojos', cal:310, protein:30, carbs:32, fat:6, category:['desayuno'], vegetarian:true,
       ingredients:['1 scoop de proteína en polvo','1/3 taza de avena','1/2 taza de frutos rojos','1 taza de leche baja en grasa o bebida vegetal'],
       steps:['Coloca la leche o bebida vegetal en la licuadora primero (esto ayuda a que las cuchillas trabajen mejor).','Agrega la avena, el scoop de proteína y los frutos rojos (frescos o congelados).','Licúa 30-45 segundos hasta obtener una mezcla homogénea y cremosa.','Si prefieres más espeso, agrega un par de cubos de hielo y licúa 10 segundos más.','Sirve de inmediato en un vaso grande.']},
+    {emoji:'🥚', name:'Egg muffins de claras con vegetales', cal:280, protein:26, carbs:8, fat:12, category:['desayuno'], vegetarian:true,
+      ingredients:['6 claras de huevo + 1 entero','Pimiento, cebolla y espinaca picados','30g de queso bajo en grasa','Sal y pimienta'],
+      steps:['Precalienta el horno a 190°C y engrasa ligeramente un molde para muffins.','Bate las claras con el huevo entero, sal y pimienta.','Distribuye los vegetales picados en el fondo de cada cavidad del molde.','Vierte la mezcla de huevo sobre los vegetales, llenando 3/4 de cada cavidad.','Espolvorea un poco de queso encima de cada uno.','Hornea 18-20 minutos hasta que estén firmes y ligeramente dorados por arriba.','Deja enfriar 2 minutos antes de desmoldar; se pueden preparar en lote para varios días.']},
+    {emoji:'🍗', name:'Pechuga rellena de espinaca y queso bajo en grasa', cal:390, protein:48, carbs:6, fat:16, category:['almuerzo','cena'], vegetarian:false,
+      ingredients:['180g de pechuga de pollo','1 taza de espinaca salteada','30g de queso bajo en grasa','Ajo y especias'],
+      steps:['Haz un corte lateral en la pechuga de pollo formando un bolsillo, sin cortarla por completo.','Saltea la espinaca con ajo picado 1-2 minutos hasta que reduzca; deja enfriar un poco.','Mezcla la espinaca con el queso bajo en grasa y rellena el bolsillo de la pechuga.','Cierra con palillos si es necesario para que no se salga el relleno.','Sazona por fuera con sal, pimienta y especias.','Cocina en sartén con una gota de aceite a fuego medio 6-7 minutos por lado, o al horno a 200°C por 20-22 minutos, hasta que esté bien cocida por dentro.','Retira los palillos antes de servir y deja reposar 3 minutos.']},
+    {emoji:'🐟', name:'Atún sellado en costra de sésamo', cal:340, protein:42, carbs:8, fat:14, category:['almuerzo','cena'], vegetarian:false,
+      ingredients:['180g de atún fresco en filete','2 cdas de semillas de sésamo','Salsa de soya baja en sodio','Jengibre'],
+      steps:['Seca el filete de atún con papel absorbente.','Extiende las semillas de sésamo en un plato y presiona el atún por todos sus lados para que se adhieran.','Calienta una sartén a fuego alto con una gota de aceite hasta que humee ligeramente.','Sella el atún 1-2 minutos por cada lado (queda crudo en el centro tipo tataki, o más tiempo si lo prefieres bien cocido).','Retira y corta en rebanadas gruesas.','Sirve con un toque de salsa de soya y jengibre rallado.']},
+    {emoji:'🧀', name:'Bowl de requesón con piña y almendras', cal:320, protein:28, carbs:26, fat:11, category:['desayuno'], vegetarian:true,
+      ingredients:['200g de requesón o cottage cheese','1/2 taza de piña picada','1 cda de almendras fileteadas','Canela al gusto'],
+      steps:['Coloca el requesón en un bowl.','Agrega la piña picada encima.','Espolvorea las almendras fileteadas y canela al gusto.','Sirve frío, recién sacado del refrigerador.']},
+    {emoji:'🥩', name:'Bistec de res magro con puré de coliflor', cal:420, protein:44, carbs:18, fat:16, category:['almuerzo','cena'], vegetarian:false,
+      ingredients:['180g de bistec de res magro','1 taza de coliflor','1 diente de ajo','Sal, pimienta y un toque de mantequilla'],
+      steps:['Saca el bistec 10 minutos antes para que esté a temperatura ambiente y sazona ambos lados.','Cuece la coliflor en agua o al vapor 10-12 minutos hasta que esté muy tierna.','Escurre bien la coliflor y licúa o machaca junto con el ajo, sal y un toque de mantequilla hasta lograr un puré cremoso.','Calienta una sartén a fuego alto con una gota de aceite y sella el bistec 2-3 minutos por lado para término medio (ajusta el tiempo a tu punto preferido).','Deja reposar el bistec 3 minutos antes de cortar.','Sirve sobre el puré de coliflor.']},
+    {emoji:'🫘', name:'Tempeh salteado con vegetales y quinoa', cal:420, protein:32, carbs:38, fat:16, category:['almuerzo','cena'], vegetarian:true,
+      ingredients:['150g de tempeh','1/2 taza de quinoa cocida','Pimientos y brócoli','Salsa de soya y ajo'],
+      steps:['Corta el tempeh en cubos o láminas.','Calienta una sartén a fuego medio-alto con una gota de aceite y dora el tempeh 3-4 minutos por lado hasta que esté crujiente.','Retira el tempeh y en la misma sartén saltea el brócoli y los pimientos 4-5 minutos.','Regresa el tempeh a la sartén, agrega ajo picado y un chorrito de salsa de soya, saltea 1 minuto más.','Sirve caliente sobre la quinoa cocida.']},
+    {emoji:'🍤', name:'Ceviche de camarón bajo en grasa', cal:270, protein:34, carbs:16, fat:5, category:['almuerzo','cena'], vegetarian:false,
+      ingredients:['180g de camarones cocidos','Jugo de 2 limones','Tomate, cebolla morada y cilantro','Sal y un toque de ají al gusto'],
+      steps:['Pica los camarones cocidos en trozos si son muy grandes.','Corta el tomate y la cebolla morada en cubos pequeños, y pica el cilantro.','Mezcla todo en un bowl con el jugo de limón, asegurando que los camarones queden bien bañados.','Sazona con sal y ají picante al gusto.','Deja reposar en el refrigerador 10-15 minutos para que se integren los sabores antes de servir.']},
   ];
  
   let state = {
     goal: 1800,
     meals: {},   // { "2026-07-12": [ {emoji,name,cal,protein,carbs,fat,ts} ] }
-    water: {},   // { "2026-07-12": 3 }
-    streak: 0
+    water: {}    // { "2026-07-12_user": 3 }
   };
  
   // Banco de comidas: enfoque en déficit moderado + proteína alta
@@ -568,12 +700,25 @@
     return Math.floor(diff / (1000*60*60*24));
   }
  
+  function computeStreak(){
+    let streak = 0;
+    for(let i=0;i<365;i++){
+      const d = new Date();
+      d.setDate(d.getDate()-i);
+      const key = todayKey(d);
+      const hasMeal = (state.meals[key]||[]).some(x=>x.user===currentUser);
+      if(hasMeal){ streak++; } else { if(i===0) continue; break; }
+    }
+    return streak;
+  }
+ 
   function getTodaysPlan(){
     const idx = dayIndex();
+    const bank = currentUser === 'miguel' ? MEAL_BANK_VEG : MEAL_BANK;
     return {
-      desayuno: MEAL_BANK.desayuno[idx % MEAL_BANK.desayuno.length],
-      almuerzo: MEAL_BANK.almuerzo[(idx+1) % MEAL_BANK.almuerzo.length],
-      cena: MEAL_BANK.cena[(idx+2) % MEAL_BANK.cena.length],
+      desayuno: bank.desayuno[idx % bank.desayuno.length],
+      almuerzo: bank.almuerzo[(idx+1) % bank.almuerzo.length],
+      cena: bank.cena[(idx+2) % bank.cena.length],
     };
   }
  
@@ -646,7 +791,7 @@
     }
  
     // streak
-    document.getElementById('streakBadge').textContent = `🔥 ${state.streak||0} días`;
+    document.getElementById('streakBadge').textContent = `🔥 ${computeStreak()} días`;
  
     // plan de hoy
     const plan = getTodaysPlan();
@@ -706,7 +851,7 @@
     const period = getMealPeriod();
     const PERIOD_LABELS = {desayuno:'Ideas para desayuno', almuerzo:'Ideas para almuerzo', cena:'Ideas para cena'};
     document.getElementById('recipeSectionTitle').textContent = PERIOD_LABELS[period];
-    const filteredRecipes = RECIPES.filter(r => (r.category||[]).includes(period));
+    const filteredRecipes = RECIPES.filter(r => (r.category||[]).includes(period) && (currentUser !== 'miguel' || r.vegetarian));
     const recipeScroll = document.getElementById('recipeScroll');
     recipeScroll.innerHTML = filteredRecipes.map((r)=>{
       const realIdx = RECIPES.indexOf(r);
@@ -825,7 +970,7 @@
     for(let i=6;i>=0;i--){
       const d = new Date();
       d.setDate(d.getDate()-i);
-      const key = d.toISOString().slice(0,10);
+      const key = todayKey(d);
       const dayMeals = (state.meals[key]||[]).filter(m=>m.user===currentUser);
       const cal = dayMeals.reduce((s,m)=>s+Number(m.cal||0),0);
       const label = d.toLocaleDateString('es-ES', {weekday:'short', day:'numeric'});
@@ -842,7 +987,7 @@
           </div>
         `).join('')}
       </div>
-      <div class="empty" style="text-align:left; padding:10px 0 0;">Meta diaria: ${state.goal} kcal · Racha actual: ${state.streak||0} días</div>
+      <div class="empty" style="text-align:left; padding:10px 0 0;">Meta diaria: ${state.goal} kcal · Racha actual: ${computeStreak()} días</div>
     `;
     document.getElementById('progressModalBg').classList.add('open');
   };
@@ -880,11 +1025,48 @@
     if(e.target.id==='remindersModalBg') document.getElementById('remindersModalBg').classList.remove('open');
   };
  
+  // ---- Tab: Logros ----
+  const BADGES = [
+    {id:'first_meal', icon:'🍽️', name:'Primer registro', desc:'Registra tu primera comida', check: s => Object.values(s.meals).some(day=>day.some(m=>m.user===currentUser))},
+    {id:'hydrated', icon:'💧', name:'Bien hidratado', desc:'Completa 8 vasos en un día', check: s => Object.keys(s.water).some(k=>k.endsWith('_'+currentUser) && s.water[k]>=8)},
+    {id:'full_day', icon:'✅', name:'Día completo', desc:'Registra desayuno, almuerzo y cena', check: s => Object.values(s.meals).some(day=>['desayuno','almuerzo','cena'].every(slot=>day.some(m=>m.user===currentUser && m.slot===slot)))},
+    {id:'streak3', icon:'🔥', name:'Racha x3', desc:'3 días seguidos usando la app', check: s => computeStreak() >= 3},
+    {id:'streak7', icon:'🏅', name:'Semana completa', desc:'7 días seguidos usando la app', check: s => computeStreak() >= 7},
+    {id:'explorer', icon:'🧭', name:'Explorador', desc:'Prueba 5 recetas distintas', check: s => new Set(Object.values(s.meals).flat().filter(m=>m.user===currentUser).map(m=>m.name)).size >= 5},
+    {id:'goal_hit', icon:'🎯', name:'Meta cumplida', desc:'Alcanza tu meta de calorías del día', check: s => {
+      const today = (s.meals[todayKey()]||[]).filter(m=>m.user===currentUser);
+      const total = today.reduce((a,m)=>a+Number(m.cal||0),0);
+      return total >= s.goal*0.9 && total <= s.goal*1.1;
+    }},
+    {id:'planner', icon:'📋', name:'Planificador', desc:'Usa el Plan de hoy 5 veces', check: s => Object.values(s.meals).flat().filter(m=>m.user===currentUser && m.fromPlan).length >= 5},
+    {id:'month', icon:'👑', name:'Constancia total', desc:'30 días de racha', check: s => computeStreak() >= 30},
+  ];
+  document.getElementById('tabAchievements').onclick = ()=>{
+    const grid = document.getElementById('badgeGrid');
+    grid.innerHTML = BADGES.map(b=>{
+      const unlocked = b.check(state);
+      return `
+        <div class="badge-card ${unlocked?'unlocked':''}">
+          <span class="bicon">${b.icon}</span>
+          <div class="bname">${b.name}</div>
+          <div class="bdesc">${b.desc}</div>
+        </div>
+      `;
+    }).join('');
+    document.getElementById('achievementsModalBg').classList.add('open');
+  };
+  document.getElementById('achievementsCloseBtn').onclick = ()=>{
+    document.getElementById('achievementsModalBg').classList.remove('open');
+  };
+  document.getElementById('achievementsModalBg').onclick = (e)=>{
+    if(e.target.id==='achievementsModalBg') document.getElementById('achievementsModalBg').classList.remove('open');
+  };
+ 
   buildWhoToggle();
   loadState();
 })();
 </script>
+ 
 </body>
 </html>
- 
  
