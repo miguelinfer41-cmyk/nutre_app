@@ -343,6 +343,7 @@
   .who-btn{flex:1; padding:9px; border:none; background:none; border-radius:10px; font-size:13px; font-weight:600; color:var(--soft);}
   .who-btn.active{background:white; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,0.08);}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 
@@ -528,7 +529,8 @@
     <h3>🛒 Lista de compras · 7 días</h3>
     <div id="shoppingBody"></div>
     <div class="modal-actions">
-      <button class="btn btn-cancel" id="shoppingCloseBtn" style="flex:1;">Cerrar</button>
+      <button class="btn btn-cancel" id="shoppingCloseBtn">Cerrar</button>
+      <button class="btn btn-save" id="shoppingPdfBtn">Descargar PDF</button>
     </div>
   </div>
 </div>
@@ -1339,12 +1341,76 @@
     render();
   };
 
-  // ---- Lista de compras semanal ----
-  document.getElementById('shoppingListBtn').onclick = (e)=>{
-    e.preventDefault();
-    const bank = currentUser === 'miguel' ? MEAL_BANK_VEG : MEAL_BANK;
+  // ---- Lista de compras: normalización de ingredientes ----
+  // Peso promedio de compra por unidad (gramos) para productos que se compran "por pieza"
+  const UNIT_WEIGHTS = {
+    'manzana': 150, 'pera': 150, 'kiwi': 70, 'plátano': 120, 'banano': 120,
+    'camote': 130, 'papa': 150, 'aguacate': 200, 'pepino': 300, 'calabacín': 200,
+    'berenjena': 250, 'yuca': 300, 'tomate': 120, 'cebolla': 110, 'limón': 60,
+    'huevo': 50, 'melón': 1400,
+  };
+  // Palabras/frases a eliminar para normalizar el nombre del ingrediente
+  const STRIP_WORDS = [
+    'en cubos','en rodajas','en gajos','en tiras','en láminas','en pluma','en hojuelas',
+    'para el batido','para la ensalada','para hamburguesa','para puré','para el puré',
+    'picada','picado','picados','picadas','asada','asado','asados','asadas',
+    'cocida','cocido','cocidos','cocidas','fresca','fresco','frescas','frescos',
+    'salteada','salteado','fileteadas','rallada','rallado','molida','molido',
+    'grande','medio','media','mediana','medianos','medianas','pequeña','pequeño',
+    'entero','enteros','entera','enteras','natural','naturales','al gusto',
+    'baja en grasa','bajo en grasa','baja en sodio','bajo en sodio','desmenuzada','desmenuzado',
+    'cordon green','extra','doradas','dorado','al horno','guisadas','guisada','en agua',
+  ];
+  // Alias de plural/variantes -> forma canónica (para agrupar bien en la lista)
+  const NAME_ALIASES = {
+    'kiwis':'kiwi', 'manzanas':'manzana', 'peras':'pera', 'papas':'papa',
+    'camotes':'camote', 'tomates':'tomate', 'cebollas':'cebolla', 'limones':'limón',
+    'huevos':'huevo', 'aguacates':'aguacate', 'pepinos':'pepino',
+    'rebanadas de pan integral':'pan integral', 'claras de huevo (5 claras)':'claras de huevo',
+    'claras de huevo (4 claras)':'claras de huevo',
+  };
+  function normalizeIngredient(raw){
+    let s = raw;
+    // extraer peso en paréntesis, ej: "(150g)"
+    let parenGrams = null;
+    const parenMatch = s.match(/\((\d+(?:\.\d+)?)\s*g\)/i);
+    if(parenMatch){ parenGrams = parseFloat(parenMatch[1]); s = s.replace(parenMatch[0], ''); }
+
+    // extraer cantidad + unidad al inicio: "150g de X", "100ml de X"
+    let qty = null, unit = null;
+    let m = s.match(/^(\d+(?:\.\d+)?)\s*(g|ml)\s+de\s+(.+)$/i);
+    if(m){ qty = parseFloat(m[1]); unit = m[2].toLowerCase(); s = m[3]; }
+    else {
+      // "N palabra... de X" o "N X" con posible peso en paréntesis ya extraído
+      m = s.match(/^(\d+(?:\.\d+)?)\s+(.+)$/);
+      if(m){
+        qty = parseFloat(m[1]);
+        s = m[2];
+        unit = parenGrams ? 'g' : 'unidad';
+        if(parenGrams) qty = qty * parenGrams;
+      }
+    }
+    // limpiar "de " sobrante al inicio
+    s = s.replace(/^de\s+/i, '');
+    // quitar cualquier paréntesis restante (ej: "(5 claras)", "(opcional)")
+    s = s.replace(/\([^)]*\)/g, '');
+    // quitar palabras de relleno
+    STRIP_WORDS.forEach(w=>{
+      s = s.replace(new RegExp('(?<=^|\\s)'+w+'(?=\\s|$|[,.])','gi'), '');
+    });
+    s = s.replace(/\s{2,}/g,' ').replace(/[,.]$/,'').trim();
+    s = s.replace(/^,|,$/g,'').trim();
+    if(!s) s = raw.trim();
+
+    let nameKey = s.toLowerCase();
+    if(NAME_ALIASES[nameKey]){ s = NAME_ALIASES[nameKey]; nameKey = s; }
+
+    return { name: s, key: nameKey, qty, unit };
+  }
+  function buildShoppingList(bank){
     const idx = dayIndex();
-    const counts = {};
+    const grouped = {}; // key -> {name, gramTotal, mlTotal, unitTotal, hasQty, displayUnit}
+    const freeform = new Set();
     for(let i=0;i<7;i++){
       const dIdx = idx + i;
       const plan = {
@@ -1353,20 +1419,97 @@
         cena: bank.cena[(dIdx+2) % bank.cena.length],
       };
       ['desayuno','almuerzo','cena'].forEach(slot=>{
-        (plan[slot].ingredients||[]).forEach(ing=>{
-          counts[ing] = (counts[ing]||0) + 1;
+        (plan[slot].ingredients||[]).forEach(raw=>{
+          const {name, key, qty, unit} = normalizeIngredient(raw);
+          if(qty === null){
+            freeform.add(name);
+            return;
+          }
+          if(!grouped[key]) grouped[key] = {name, gramTotal:0, mlTotal:0, unitTotal:0};
+          if(unit === 'g') grouped[key].gramTotal += qty;
+          else if(unit === 'ml') grouped[key].mlTotal += qty;
+          else grouped[key].unitTotal += qty;
         });
       });
     }
-    const items = Object.keys(counts).sort();
+    const lines = Object.values(grouped).map(item=>{
+      let g = item.gramTotal;
+      // si el ingrediente se compra por pieza y solo tenemos gramos, convertir a unidades
+      const unitW = UNIT_WEIGHTS[item.name.toLowerCase()];
+      if(unitW && g > 0){
+        const pieces = Math.ceil(g / unitW);
+        return `${item.name}: ${pieces} unidad${pieces>1?'es':''} (${Math.round(g)}g aprox)`;
+      }
+      if(unitW && item.unitTotal > 0){
+        return `${item.name}: ${Math.ceil(item.unitTotal)} unidad${item.unitTotal>1?'es':''}`;
+      }
+      const parts = [];
+      if(g > 0) parts.push(`${Math.round(g)}g`);
+      if(item.mlTotal > 0) parts.push(`${Math.round(item.mlTotal)}ml`);
+      if(item.unitTotal > 0) parts.push(`${Math.ceil(item.unitTotal)} unidad${item.unitTotal>1?'es':''}`);
+      return `${item.name}: ${parts.join(' + ')}`;
+    }).sort();
+    const freeformLines = Array.from(freeform).sort();
+    return { lines, freeformLines };
+  }
+
+  document.getElementById('shoppingListBtn').onclick = (e)=>{
+    e.preventDefault();
+    const bank = currentUser === 'miguel' ? MEAL_BANK_VEG : MEAL_BANK;
+    const { lines, freeformLines } = buildShoppingList(bank);
     const body = document.getElementById('shoppingBody');
     body.innerHTML = `
       <div class="empty" style="text-align:left; padding:0 0 10px;">Basado en tu plan de los próximos 7 días (${USER_LABELS[currentUser]}).</div>
       <ul class="ing-list">
-        ${items.map(i=>`<li>${escapeHtml(i)}${counts[i]>1 ? ` <span style="color:var(--soft); font-weight:600;">×${counts[i]}</span>` : ''}</li>`).join('')}
+        ${lines.map(i=>`<li>${escapeHtml(i)}</li>`).join('')}
       </ul>
+      ${freeformLines.length ? `
+        <label style="font-size:12px; font-weight:600; color:var(--soft); display:block; margin:12px 0 8px;">Condimentos y al gusto</label>
+        <ul class="ing-list">
+          ${freeformLines.map(i=>`<li>${escapeHtml(i)}</li>`).join('')}
+        </ul>
+      ` : ''}
     `;
     document.getElementById('shoppingModalBg').classList.add('open');
+  };
+  document.getElementById('shoppingPdfBtn').onclick = ()=>{
+    const bank = currentUser === 'miguel' ? MEAL_BANK_VEG : MEAL_BANK;
+    const { lines, freeformLines } = buildShoppingList(bank);
+    try{
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      let y = 20;
+      doc.setFontSize(16);
+      doc.text(`Lista de compras · ${USER_LABELS[currentUser]}`, 14, y);
+      y += 6;
+      doc.setFontSize(10);
+      doc.setTextColor(120);
+      doc.text('Nutre · próximos 7 días', 14, y);
+      doc.setTextColor(0);
+      y += 10;
+      doc.setFontSize(12);
+      lines.forEach(line=>{
+        if(y > 280){ doc.addPage(); y = 20; }
+        doc.text('• ' + line, 14, y);
+        y += 8;
+      });
+      if(freeformLines.length){
+        y += 4;
+        doc.setFontSize(13);
+        doc.text('Condimentos y al gusto', 14, y);
+        y += 8;
+        doc.setFontSize(12);
+        freeformLines.forEach(line=>{
+          if(y > 280){ doc.addPage(); y = 20; }
+          doc.text('• ' + line, 14, y);
+          y += 8;
+        });
+      }
+      doc.save(`lista-compras-${USER_LABELS[currentUser].toLowerCase()}.pdf`);
+    }catch(err){
+      alert('No se pudo generar el PDF. Intenta de nuevo.');
+      console.error(err);
+    }
   };
   document.getElementById('shoppingCloseBtn').onclick = ()=>{
     document.getElementById('shoppingModalBg').classList.remove('open');
