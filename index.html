@@ -630,6 +630,10 @@
       steps:['Cocina los espaguetis en agua con sal según el tiempo del paquete, hasta que estén al dente; escurre y reserva.','Calienta una sartén con una gota de aceite de oliva a fuego medio.','Corta las salchichas en rodajas y dóralas 3-4 minutos hasta que doren ligeramente.','Agrega la salsa de tomate y cocina 3-4 minutos más para que se integren los sabores.','Mezcla con los espaguetis ya escurridos y sirve con albahaca fresca picada encima.']},
   ];
 
+  // Metas calóricas diarias personalizadas por usuario
+  const USER_GOALS = { enamorada: 1500, miguel: 1800 };
+  function getGoal(){ return USER_GOALS[currentUser] || 1800; }
+
   let state = {
     goal: 1800,
     meals: {},   // { "2026-07-12": [ {emoji,name,cal,protein,carbs,fat,ts} ] }
@@ -640,73 +644,73 @@
   // (recomposición corporal: bajar grasa mientras se mantiene/gana músculo)
   const MEAL_BANK = {
     desayuno: [
-      {emoji:'🍳', name:'Claras de huevo revueltas + avena con fruta', cal:380, protein:28, carbs:42, fat:10,
-        ingredients:['4 claras de huevo + 1 entero','45g de avena en hojuelas','60g de banano o fruta al gusto','Canela al gusto'],
-        steps:['Coloca la avena en una olla pequeña con agua o leche baja en grasa (proporción 1:2, es decir el doble de líquido que de avena).','Lleva a fuego medio hasta que hierva, luego baja el fuego y cocina 4-5 minutos, removiendo ocasionalmente para que no se pegue.','Cuando espese a tu gusto, retira del fuego, tapa y deja reposar 2 minutos.','Mientras la avena reposa, casca las claras y el huevo entero en un bowl y bátelos con un tenedor 20-30 segundos.','Calienta una sartén antiadherente a fuego medio con una gota de aceite, vierte el huevo batido.','Cocina revolviendo suavemente con una espátula cada 20-30 segundos, hasta lograr la textura cremosa que prefieras.','Sirve la avena en un bowl, corona con la fruta en rodajas y espolvorea canela al gusto.','Acompaña al lado con las claras revueltas recién hechas.']},
-      {emoji:'🥣', name:'Yogur griego con avena, moras y semillas de chía', cal:350, protein:26, carbs:38, fat:9,
-        ingredients:['200g de yogur griego natural','30g de avena','70g de moras','4g de semillas de chía'],
-        steps:['En un bowl o frasco, coloca el yogur griego natural.','Agrega la avena en hojuelas directamente sobre el yogur y mezcla bien con una cuchara.','Deja reposar la mezcla 5 minutos a temperatura ambiente (o hasta 10 min en refrigeración) para que la avena absorba humedad y se suavice.','Lava las moras bajo agua fría y sécalas suavemente con papel absorbente.','Coloca las moras encima de la mezcla de yogur y avena.','Espolvorea las semillas de chía por encima justo antes de servir para que mantengan su textura crujiente.']},
-      {emoji:'🥪', name:'Tostada integral con huevo entero y aguacate', cal:400, protein:22, carbs:35, fat:16,
-        ingredients:['2 rebanadas de pan integral','2 huevos enteros','35g de aguacate','Sal y pimienta'],
-        steps:['Coloca las 2 rebanadas de pan integral en la tostadora hasta que estén doradas y crujientes.','Mientras se tuesta, calienta una sartén antiadherente a fuego medio con una gota de aceite.','Casca los 2 huevos directamente en la sartén (o en un bowl si prefieres revueltos) y cocínalos a tu gusto — 2-3 minutos para yema líquida, más tiempo si la prefieres firme.','Sazona los huevos con sal y pimienta mientras se cocinan.','En un bowl pequeño, machaca el aguacate con un tenedor hasta lograr una pasta.','Unta el aguacate machacado sobre las tostadas ya listas.','Coloca los huevos encima de cada tostada y sazona con un toque extra de sal y pimienta antes de servir.']},
-      {emoji:'🥞', name:'Panqueques de avena y proteína con fruta', cal:370, protein:30, carbs:40, fat:8,
-        ingredients:['1 scoop de proteína en polvo','60g de avena molida','1 huevo','75g de fruta picada'],
-        steps:['Si tu avena es en hojuelas, muélela en la licuadora unos segundos hasta obtener una textura de harina fina.','Agrega a la licuadora la avena molida, el scoop de proteína, el huevo y un poco de agua (aproximadamente 80ml).','Licúa 20-30 segundos hasta obtener una mezcla homogénea y sin grumos; si está muy espesa, agrega un poco más de agua de a poco.','Calienta una sartén antiadherente a fuego medio-bajo (importante, fuego muy alto quema la proteína antes de cocinar por dentro) con una gota de aceite.','Vierte pequeñas porciones de la mezcla (60ml aprox cada una) formando panqueques pequeños.','Cocina 1-2 minutos hasta que se formen burbujas en la superficie, luego voltea con cuidado.','Cocina 1-2 minutos más del otro lado hasta que doren ligeramente.','Repite hasta terminar la mezcla y sirve apilados con la fruta picada encima.']},
-      {emoji:'🍳', name:'Omelette de claras con espinaca y queso fresco', cal:320, protein:30, carbs:12, fat:14,
-        ingredients:['5 claras de huevo','30g de espinaca','30g de queso fresco','Tomate picado'],
-        steps:['Lava la espinaca y sécala bien para evitar exceso de agua en la sartén.','Calienta una sartén antiadherente a fuego medio con una gota de aceite y saltea la espinaca 1-2 minutos hasta que reduzca su tamaño.','Retira la espinaca y resérvala en un plato.','En un bowl, bate las 5 claras con un tenedor hasta que estén ligeramente espumosas.','Baja el fuego a medio-bajo, vierte las claras en la sartén y deja cocinar 1-2 minutos sin remover hasta que empiecen a cuajar en los bordes.','Distribuye la espinaca salteada, el queso fresco en trozos pequeños y el tomate picado sobre la mitad de la superficie.','Con una espátula, dobla la otra mitad del omelette sobre el relleno.','Cocina 1 minuto más para que el queso se derrita ligeramente y sirve caliente.']},
-      {emoji:'🥑', name:'Bowl de avena con proteína, plátano y mantequilla de maní', cal:390, protein:27, carbs:44, fat:12,
-        ingredients:['45g de avena en hojuelas','1 scoop de proteína en polvo','60g de plátano','16g de mantequilla de maní natural'],
-        steps:['Cocina la avena con agua o leche baja en grasa (proporción 1:2) a fuego medio 4-5 minutos hasta espesar.','Retira del fuego, deja enfriar 1 minuto, y mezcla el scoop de proteína en polvo integrando bien para que no queden grumos.','Corta el plátano en rodajas.','Sirve la avena en un bowl, acomoda las rodajas de plátano encima.','Calienta ligeramente los 16g de mantequilla de maní (10 segundos en microondas) para que se pueda rociar en hilo sobre el bowl.','Sirve de inmediato mientras está caliente.']},
-      {emoji:'🍓', name:'Wrap de claras con jamón de pavo y espinaca', cal:340, protein:29, carbs:30, fat:10,
-        ingredients:['1 tortilla integral','4 claras de huevo','2 rebanadas de jamón de pavo','Espinaca fresca'],
-        steps:['Bate las claras de huevo con una pizca de sal.','Calienta una sartén antiadherente a fuego medio-bajo con una gota de aceite y cocina las claras como una tortilla delgada, sin remover, 2-3 minutos hasta que cuajen.','Retira la tortilla de claras y colócala sobre un plato.','Calienta la tortilla integral 20 segundos en sartén o microondas para que sea más flexible.','Coloca la tortilla de claras sobre la tortilla integral, agrega el jamón de pavo y un puñado de espinaca fresca.','Enrolla firmemente como un wrap, corta por la mitad en diagonal y sirve.']},
+      {emoji:'🍎', name:'Claras con garbanzos salteados y manzana', cal:370, protein:29, carbs:38, fat:9,
+        ingredients:['150g de claras de huevo (5 claras)','80g de garbanzos cocidos','1 manzana mediana (150g)','Sal, pimienta y pimentón'],
+        steps:['Escurre y enjuaga los garbanzos, luego sécalos con papel absorbente (esto ayuda a que doren en vez de cocerse al vapor).','Calienta una sartén antiadherente a fuego medio con una gota de aceite y saltea los garbanzos 4-5 minutos, moviendo ocasionalmente, hasta que estén dorados y ligeramente crocantes.','Retira los garbanzos y en la misma sartén vierte las claras batidas con sal, pimienta y una pizca de pimentón.','Cocina las claras a fuego medio-bajo 2-3 minutos, revolviendo suavemente, hasta lograr la textura que prefieras.','Sirve las claras junto a los garbanzos dorados y la manzana en rodajas al lado.']},
+      {emoji:'🐟', name:'Atún con tostada integral y kiwi', cal:340, protein:30, carbs:34, fat:8,
+        ingredients:['100g de atún en agua','2 rebanadas de pan integral (60g)','2 kiwis (140g)','Limón y pimienta'],
+        steps:['Escurre bien el atún y desmenúzalo en un bowl con un tenedor.','Sazona el atún con jugo de limón, sal y pimienta al gusto.','Tuesta el pan integral hasta que esté dorado y crujiente.','Unta el atún sazonado sobre las tostadas.','Pela y corta los kiwis en rodajas, sírvelos al lado como acompañamiento.']},
+      {emoji:'🥤', name:'Batido de yogur griego con pera y avena', cal:350, protein:26, carbs:40, fat:7,
+        ingredients:['250g de yogur griego natural','1 pera mediana (150g)','30g de avena','100ml de leche baja en grasa o agua'],
+        steps:['Pica la pera en trozos (no es necesario pelarla).','Coloca el yogur griego, la pera picada, la avena y la leche o agua en la licuadora.','Licúa 30-45 segundos a velocidad alta hasta obtener una mezcla suave y cremosa.','Si queda muy espeso, agrega un poco más de líquido; si prefieres más frío, añade un par de cubos de hielo y licúa 10 segundos más.','Sirve de inmediato en un vaso grande.']},
+      {emoji:'🥤', name:'Batido de yogur griego con manzana, canela y chía', cal:340, protein:25, carbs:36, fat:8,
+        ingredients:['250g de yogur griego natural','1 manzana mediana (150g)','4g de semillas de chía','100ml de leche baja en grasa o agua'],
+        steps:['Pica la manzana en trozos pequeños (con cáscara, ahí está buena parte de la fibra).','Coloca el yogur griego, la manzana picada, una pizca de canela y la leche o agua en la licuadora.','Licúa 30-45 segundos hasta obtener una mezcla suave y homogénea.','Vierte en un vaso y espolvorea las semillas de chía por encima justo antes de servir.','Deja reposar 2-3 minutos si quieres que la chía se hidrate un poco antes de tomarlo.']},
+      {emoji:'🍳', name:'Tortilla de claras con espinaca y manzana', cal:330, protein:28, carbs:28, fat:10,
+        ingredients:['150g de claras de huevo (5 claras)','30g de espinaca','1 manzana mediana (150g)','Sal y pimienta'],
+        steps:['Lava la espinaca y sécala bien.','Calienta una sartén antiadherente a fuego medio con una gota de aceite y saltea la espinaca 1-2 minutos hasta que reduzca.','Bate las claras con sal y pimienta, vierte sobre la espinaca en la sartén.','Cocina a fuego medio-bajo 2-3 minutos sin remover, hasta que cuaje; dobla por la mitad y sirve.','Acompaña con la manzana cortada en gajos.']},
+      {emoji:'🥞', name:'Pancakes de claras y avena con manzana', cal:360, protein:28, carbs:40, fat:8,
+        ingredients:['150g de claras de huevo (5 claras)','45g de avena en hojuelas','1 manzana mediana (150g)','Canela al gusto'],
+        steps:['Muele la avena en la licuadora unos segundos hasta obtener una textura de harina fina.','Licúa la avena molida junto con las claras y una pizca de canela hasta obtener una mezcla homogénea y sin grumos.','Calienta una sartén antiadherente a fuego medio-bajo con una gota de aceite.','Vierte pequeñas porciones de la mezcla (60ml aprox cada una) formando panqueques pequeños.','Cocina 1-2 minutos hasta que salgan burbujas en la superficie, voltea con cuidado y cocina 1-2 minutos más del otro lado.','Repite hasta terminar la mezcla, apílalos y corona con la manzana cortada en láminas finas.']},
+      {emoji:'🥤', name:'Batido de yogur griego con melón y kiwi', cal:330, protein:25, carbs:34, fat:6,
+        ingredients:['250g de yogur griego natural','120g de melón picado','1 kiwi (70g)','100ml de leche baja en grasa o agua'],
+        steps:['Pela el kiwi y córtalo en trozos junto con el melón picado.','Coloca el yogur griego, el melón, el kiwi y la leche o agua en la licuadora.','Licúa 30-45 segundos hasta obtener una mezcla suave y cremosa.','Si prefieres una textura más fría, agrega hielo al gusto y licúa unos segundos más.','Sirve de inmediato.']},
     ],
     almuerzo: [
-      {emoji:'🍗', name:'Pechuga de pollo a la plancha con arroz y ensalada', cal:520, protein:45, carbs:55, fat:10,
-        ingredients:['180g de pechuga de pollo','150g de arroz cocido','Ensalada verde mixta','15ml de aceite de oliva'],
-        steps:['Seca la pechuga de pollo con papel absorbente para que dore mejor al cocinarla.','Sazona ambos lados generosamente con sal, pimienta y las especias que prefieras (paprika, ajo en polvo, orégano).','Calienta una plancha o sartén a fuego medio-alto durante 2 minutos con una gota de aceite.','Coloca el pollo y cocina 6-7 minutos sin moverlo, hasta que se forme una costra dorada.','Voltea y cocina 6-7 minutos más por el otro lado, hasta que el centro ya no esté rosado.','Retira del fuego y deja reposar 3 minutos antes de cortar, para que conserve sus jugos.','Mientras reposa el pollo, calienta el arroz ya cocido (si es del día anterior, agrega 15ml de agua y tapa para que no quede seco).','Lava y seca la ensalada verde mixta, y alíñala con el aceite de oliva justo antes de servir.','Corta el pollo en tiras o sírvelo entero, acompañado del arroz y la ensalada.']},
-      {emoji:'🐟', name:'Filete de pescado con quinoa y vegetales al vapor', cal:480, protein:40, carbs:45, fat:12,
-        ingredients:['180g de filete de pescado blanco','135g de quinoa cocida','Vegetales al vapor (zanahoria, brócoli)','Limón y hierbas'],
-        steps:['Seca el filete de pescado con papel absorbente y sazona con sal, pimienta, jugo de limón y hierbas (tomillo o perejil).','Deja reposar la marinada de limón y hierbas sobre el pescado 5-10 minutos.','Enjuaga la quinoa cruda bajo agua fría y cocínala en agua (proporción 1:2) durante 12-15 minutos hasta que absorba el líquido; deja reposar tapada 5 minutos y esponja con tenedor.','Corta la zanahoria en rodajas finas y el brócoli en floretes.','Cuece los vegetales al vapor 5-6 minutos, agregando primero la zanahoria (tarda más) y el brócoli 2-3 minutos después.','Calienta una sartén antiadherente a fuego medio con una gota de aceite.','Cocina el pescado 4-5 minutos por lado según el grosor del filete, hasta que se desmenuce fácilmente con un tenedor.','Sirve el pescado junto a la quinoa y los vegetales al vapor, con un toque extra de limón si gustas.']},
-      {emoji:'🥩', name:'Lomo de res magro con camote y brócoli', cal:540, protein:42, carbs:48, fat:14,
-        ingredients:['170g de lomo de res magro','1 camote mediano asado (130g)','160g de brócoli al vapor','Ajo y especias'],
-        steps:['Precalienta el horno a 200°C.','Pela el camote y córtalo en cubos de tamaño uniforme (2 cm aprox).','Coloca los cubos en una bandeja con una gota de aceite, sal y especias, y hornea 25 minutos, volteando a la mitad del tiempo.','Mientras se hornea el camote, saca el lomo de res 10 minutos antes de cocinarlo para que esté a temperatura ambiente.','Sazona el lomo con ajo picado, sal, pimienta y las especias que prefieras.','Calienta una sartén a fuego medio-alto con una gota de aceite y cocina el lomo 4-5 minutos por lado para término medio (ajusta el tiempo según el grosor y el punto que prefieras).','Deja reposar la carne 3-4 minutos antes de cortarla, para que conserve los jugos.','Cuece el brócoli al vapor 4-5 minutos hasta que esté tierno pero firme.','Sirve el lomo en rodajas junto al camote horneado y el brócoli.']},
-      {emoji:'🍚', name:'Bowl de pollo, arroz integral, frijoles y pico de gallo', cal:510, protein:38, carbs:58, fat:9,
-        ingredients:['150g de pollo desmenuzado','100g de arroz integral cocido','90g de frijoles negros','Pico de gallo fresco'],
-        steps:['Cocina la pechuga de pollo en agua con sal, un diente de ajo y una hoja de laurel durante 15-18 minutos hasta que esté bien cocida.','Retira el pollo del agua, deja enfriar un poco y desmenúzalo con dos tenedores.','Calienta el arroz integral ya cocido (agrega 15ml de agua si está seco y tapa para recalentar parejo).','Calienta también los frijoles negros en una olla pequeña a fuego bajo.','Para el pico de gallo, pica finamente el tomate, la cebolla y el cilantro, y mézclalos con jugo de limón y una pizca de sal.','Arma el bowl colocando el arroz de base, los frijoles a un lado, el pollo desmenuzado y corona con el pico de gallo fresco.']},
-      {emoji:'🍲', name:'Lentejas guisadas con pollo desmenuzado y ensalada', cal:470, protein:36, carbs:50, fat:10,
-        ingredients:['250g de lentejas guisadas','120g de pollo desmenuzado','Ensalada fresca','Especias al gusto'],
-        steps:['En una olla, sofríe cebolla y ajo picados en una gota de aceite a fuego medio durante 2-3 minutos hasta que estén translúcidos.','Agrega las lentejas (previamente remojadas o de bote, según tengas) junto con agua o caldo suficiente para cubrirlas.','Añade comino, pimentón y sal al gusto, y cocina a fuego medio-bajo 20-25 minutos (o hasta que estén suaves), revolviendo ocasionalmente.','Mientras se guisan las lentejas, cocina y desmenuza el pollo (hervido o a la plancha, lo que prefieras).','Cuando las lentejas estén listas, incorpora el pollo desmenuzado y cocina 3-4 minutos más para que se integren los sabores.','Lava y prepara una ensalada fresca simple como acompañamiento.','Sirve las lentejas guisadas bien calientes junto a la ensalada.']},
-      {emoji:'🌯', name:'Wrap de atún con vegetales y arroz', cal:490, protein:37, carbs:52, fat:11,
-        ingredients:['1 tortilla integral grande','1 lata de atún en agua','100g de arroz cocido','Lechuga, tomate y zanahoria rallada'],
-        steps:['Escurre bien el atún y desmenúzalo en un bowl.','Calienta el arroz cocido si lo tenías refrigerado (agrega 15ml de agua y tapa para recalentar parejo).','Calienta ligeramente la tortilla integral 15-20 segundos para que sea más flexible y no se rompa al enrollar.','Extiende la tortilla sobre un plato, coloca el arroz en el centro formando una línea.','Agrega el atún desmenuzado, la lechuga, el tomate en tiras y la zanahoria rallada encima del arroz.','Dobla los lados de la tortilla hacia adentro y enrolla firmemente desde abajo hacia arriba.','Corta por la mitad en diagonal y sirve.']},
-      {emoji:'🍛', name:'Curry de pollo ligero con arroz integral', cal:530, protein:40, carbs:56, fat:13,
-        ingredients:['170g de pechuga de pollo en cubos','100g de arroz integral cocido','120ml de leche de coco light','Curry en polvo, cebolla y ajo'],
-        steps:['Corta el pollo en cubos medianos y sazona con sal y pimienta.','Pica finamente la cebolla y el ajo.','Calienta una olla o sartén honda a fuego medio con una gota de aceite y sofríe la cebolla y el ajo 2-3 minutos hasta que doren ligeramente.','Agrega el pollo en cubos y cocina 4-5 minutos, moviendo, hasta que esté dorado por fuera.','Incorpora 8-15g de curry en polvo y cocina 30 segundos removiendo para que libere aroma (evita que se queme).','Vierte la leche de coco light y un poco de agua si hace falta, y cocina a fuego medio-bajo 10-12 minutos hasta que el pollo esté bien cocido y la salsa espese.','Mientras se cocina el curry, prepara el arroz integral según las instrucciones del paquete.','Sirve el curry caliente sobre el arroz integral.']},
+      {emoji:'🍗', name:'Pechuga de pollo a la plancha con arroz y ensalada', cal:560, protein:48, carbs:56, fat:12,
+        ingredients:['180g de pechuga de pollo','150g de arroz cocido','Ensalada verde mixta (100g)','15ml de aceite de oliva'],
+        steps:['Seca la pechuga de pollo con papel absorbente para que dore mejor al cocinarla.','Sazona ambos lados generosamente con sal, pimienta y las especias que prefieras.','Calienta una plancha o sartén a fuego medio-alto durante 2 minutos con una gota de aceite.','Coloca el pollo y cocina 6-7 minutos sin moverlo, hasta que se forme una costra dorada.','Voltea y cocina 6-7 minutos más por el otro lado, hasta que el centro ya no esté rosado.','Retira del fuego y deja reposar 3 minutos antes de cortar.','Calienta el arroz ya cocido y prepara la ensalada verde mixta, aliñada con el aceite de oliva.','Corta el pollo en tiras y sirve junto al arroz y la ensalada.']},
+      {emoji:'🐟', name:'Salmón con camote y ensalada', cal:540, protein:38, carbs:46, fat:20,
+        ingredients:['150g de salmón','130g de camote asado','Ensalada verde mixta (100g)','Limón y eneldo'],
+        steps:['Precalienta el horno a 200°C.','Pela el camote, córtalo en cubos y hornea 22-25 minutos con una gota de aceite, sal y pimienta.','Sazona el salmón con sal, jugo de limón y eneldo.','Calienta una sartén a fuego medio-alto y cocina el salmón 4-5 minutos por lado hasta que se desmenuce fácilmente con un tenedor.','Prepara la ensalada verde mixta.','Sirve el salmón junto al camote asado y la ensalada.']},
+      {emoji:'🥩', name:'Carne de res magra con papas y ensalada', cal:570, protein:46, carbs:52, fat:16,
+        ingredients:['170g de carne de res magra','200g de papas cocidas','Ensalada verde mixta (100g)','Ajo y especias'],
+        steps:['Saca la carne 10 minutos antes de cocinarla para que esté a temperatura ambiente y sazónala con ajo, sal, pimienta y especias.','Cocina las papas en agua con sal 15-18 minutos hasta que estén tiernas; escurre.','Calienta una sartén a fuego medio-alto con una gota de aceite y cocina la carne 4-5 minutos por lado para término medio.','Deja reposar la carne 3 minutos antes de cortarla.','Prepara la ensalada verde mixta.','Sirve la carne en rodajas junto a las papas y la ensalada.']},
+      {emoji:'🍚', name:'Bowl de atún, arroz y garbanzos', cal:550, protein:42, carbs:60, fat:14,
+        ingredients:['120g de atún en agua','120g de arroz cocido','80g de garbanzos cocidos','Pico de gallo (tomate, cebolla, limón)'],
+        steps:['Escurre y desmenuza el atún.','Calienta el arroz y los garbanzos por separado.','Prepara el pico de gallo picando tomate y cebolla, y mezclando con jugo de limón y sal.','Arma el bowl con el arroz de base, los garbanzos a un lado, el atún encima y corona con el pico de gallo.']},
+      {emoji:'🍗', name:'Pollo con papas doradas y ensalada', cal:530, protein:44, carbs:50, fat:14,
+        ingredients:['170g de pechuga de pollo','180g de papas doradas al horno','Ensalada verde mixta (100g)','Ajo y especias'],
+        steps:['Precalienta el horno a 210°C.','Corta las papas en gajos, sazona con sal, especias y una gota de aceite, y hornea 25-28 minutos volteando a la mitad, hasta que doren.','Sazona el pollo con ajo, sal y pimienta.','Calienta una sartén a fuego medio-alto y cocina el pollo 6-7 minutos por lado hasta que esté bien cocido.','Prepara la ensalada verde mixta.','Sirve el pollo en tiras junto a las papas doradas y la ensalada.']},
+      {emoji:'🍲', name:'Garbanzos guisados con pollo y arroz', cal:560, protein:45, carbs:58, fat:13,
+        ingredients:['150g de garbanzos cocidos','120g de pechuga de pollo desmenuzada','100g de arroz cocido','Cebolla, ajo y comino'],
+        steps:['Sofríe cebolla y ajo picados en una gota de aceite a fuego medio 2-3 minutos.','Agrega los garbanzos junto con un poco de agua o caldo, comino y sal, y cocina 10-12 minutos a fuego medio-bajo.','Incorpora el pollo ya cocido y desmenuzado, cocina 3-4 minutos más para integrar sabores.','Sirve caliente sobre el arroz cocido.']},
+      {emoji:'🐟', name:'Salmón con puré de papa y ensalada', cal:550, protein:36, carbs:48, fat:22,
+        ingredients:['150g de salmón','200g de papas para puré','Ensalada verde mixta (100g)','Limón y eneldo'],
+        steps:['Cocina las papas en agua con sal 15-18 minutos hasta que estén muy tiernas; escurre.','Machaca las papas con un tenedor o prensa hasta lograr un puré, sazona con sal y pimienta.','Sazona el salmón con limón, sal y eneldo, y cocina en sartén a fuego medio-alto 4-5 minutos por lado.','Prepara la ensalada verde mixta.','Sirve el salmón sobre el puré de papa, acompañado de la ensalada.']},
     ],
     cena: [
-      {emoji:'🥗', name:'Ensalada grande de atún con huevo y vegetales', cal:380, protein:32, carbs:20, fat:16,
-        ingredients:['1 lata de atún en agua','1 huevo cocido','Lechuga, tomate y pepino','5ml de aceite de oliva'],
-        steps:['Coloca el huevo en una olla pequeña, cúbrelo con agua fría y lleva a hervor.','Una vez que hierva, cocina 8-10 minutos para lograr una yema firme.','Retira el huevo y sumérgelo en agua fría 2-3 minutos para detener la cocción y facilitar pelarlo.','Pela el huevo con cuidado bajo un chorro de agua fría, y córtalo en cuartos o rodajas.','Escurre bien la lata de atún y desmenúzalo con un tenedor en un bowl.','Lava la lechuga, el tomate y el pepino, y córtalos en trozos del tamaño que prefieras.','Mezcla la lechuga, tomate y pepino en un bowl grande, agrega el atún desmenuzado encima.','Coloca el huevo cortado sobre la ensalada y aliña todo con el aceite de oliva y sal al gusto justo antes de servir.']},
-      {emoji:'🍗', name:'Pechuga de pollo con vegetales salteados', cal:350, protein:38, carbs:18, fat:10,
-        ingredients:['150g de pechuga de pollo','150g de vegetales mixtos salteados','Salsa de soya baja en sodio','Ajo y jengibre'],
-        steps:['Corta la pechuga de pollo en tiras delgadas y parejas para que se cocinen rápido y parejo.','Pica finamente 1 diente de ajo y una porción pequeña de jengibre fresco.','Calienta un wok o sartén grande a fuego medio-alto con una gota de aceite.','Agrega el ajo y jengibre picados y saltea 30 segundos hasta que suelten aroma (cuidado que no se quemen).','Añade el pollo en tiras y saltea 4-5 minutos, moviendo constantemente, hasta que esté dorado y bien cocido por dentro.','Retira el pollo temporalmente a un plato y en la misma sartén agrega los vegetales mixtos (pimientos, brócoli, zanahoria, lo que tengas).','Saltea los vegetales 3-4 minutos hasta que estén tiernos pero crujientes.','Regresa el pollo a la sartén, mezcla todo junto, y agrega un chorrito de salsa de soya baja en sodio.','Saltea 1 minuto más para que se integren los sabores y sirve caliente.']},
-      {emoji:'🥑', name:'Tortilla de claras con vegetales y aguacate', cal:320, protein:26, carbs:14, fat:16,
-        ingredients:['5 claras de huevo','Pimientos y cebolla salteados','35g de aguacate','Sal y pimienta'],
-        steps:['Corta los pimientos y la cebolla en tiras finas.','Calienta una sartén antiadherente a fuego medio con una gota de aceite y saltea los pimientos y cebolla 4-5 minutos hasta que ablanden y doren ligeramente.','Retira los vegetales salteados y resérvalos en un plato.','Bate las 5 claras de huevo en un bowl con sal y pimienta hasta que estén ligeramente espumosas.','Baja el fuego a medio-bajo, vierte las claras en la sartén y deja cocinar 2-3 minutos sin remover hasta que los bordes empiecen a cuajar.','Distribuye los vegetales salteados sobre la mitad de la tortilla.','Dobla la otra mitad con una espátula sobre el relleno y cocina 1 minuto más de cada lado para sellar.','Corta el aguacate en rodajas finas y sírvelas al lado o encima de la tortilla ya emplatada.']},
-      {emoji:'🍲', name:'Sopa de vegetales con pollo desmenuzado', cal:300, protein:28, carbs:20, fat:8,
-        ingredients:['120g de pollo desmenuzado','Caldo de vegetales','Zanahoria, apio y calabacín','Especias al gusto'],
-        steps:['Pica la zanahoria, el apio y el calabacín en cubos pequeños y parejos.','Calienta el caldo de vegetales en una olla mediana a fuego medio-alto hasta que hierva.','Agrega la zanahoria primero (tarda más en cocinar) y cocina 4-5 minutos.','Incorpora el apio y el calabacín, y cocina 5-7 minutos más hasta que todos los vegetales estén tiernos.','Sazona con las especias que prefieras (comino, pimienta, un poco de orégano) y ajusta la sal.','Agrega el pollo ya cocido y desmenuzado a la sopa.','Cocina 3 minutos más para que el pollo se caliente bien e integre sabor con el caldo, y sirve caliente.']},
-      {emoji:'🐟', name:'Salmón al horno con espárragos', cal:400, protein:34, carbs:10, fat:22,
-        ingredients:['150g de salmón','135g de espárragos','5ml de aceite de oliva','Limón y eneldo'],
-        steps:['Precalienta el horno a 200°C y forra una bandeja con papel para hornear.','Lava los espárragos y corta la parte final más dura y fibrosa del tallo (dobla el espárrago, se rompe naturalmente donde empieza la parte tierna).','Coloca el salmón y los espárragos sobre la bandeja.','Baña ambos con el aceite de oliva, el jugo de medio limón y espolvorea eneldo fresco o seco, sal y pimienta.','Corta unas rodajas finas de limón y colócalas encima del salmón para más sabor durante el horneado.','Hornea 12-15 minutos, dependiendo del grosor del salmón, hasta que se desmenuce fácilmente con un tenedor y los espárragos estén tiernos.','Retira del horno y deja reposar 2 minutos antes de servir.']},
-      {emoji:'🍆', name:'Berenjena rellena de pavo molido', cal:360, protein:30, carbs:22, fat:15,
-        ingredients:['1 berenjena mediana (250g)','120g de pavo molido','Tomate picado y cebolla','Especias al gusto'],
-        steps:['Precalienta el horno a 200°C.','Corta la berenjena a la mitad a lo largo y con una cuchara retira parte de la pulpa del centro, dejando un borde de 1 cm; pica la pulpa retirada y reserva.','Coloca las mitades de berenjena en una bandeja y hornea 10 minutos para que se ablanden un poco antes de rellenar.','Mientras tanto, calienta una sartén a fuego medio con una gota de aceite y sofríe la cebolla picada 2 minutos.','Agrega el pavo molido y cocina 5-6 minutos, desmenuzando con una cuchara, hasta que esté bien cocido.','Incorpora el tomate picado y la pulpa de berenjena reservada, cocina 3-4 minutos más y sazona con sal, pimienta y las especias que prefieras.','Rellena las mitades de berenjena horneadas con la mezcla de pavo.','Regresa al horno 10-12 minutos más hasta que la berenjena esté completamente tierna, y sirve caliente.']},
-      {emoji:'🥘', name:'Camarones salteados con calabacín y ajo', cal:310, protein:32, carbs:12, fat:14,
-        ingredients:['180g de camarones pelados','1 calabacín mediano (200g)','2 dientes de ajo','Jugo de limón y perejil'],
-        steps:['Pela y desvena los camarones si no vienen ya listos, y sécalos con papel absorbente.','Corta el calabacín en medias lunas.','Pica finamente el ajo.','Calienta una sartén amplia a fuego medio-alto con una gota de aceite de oliva.','Agrega el ajo picado y saltea 20-30 segundos hasta que suelte aroma, sin dejar que se queme.','Añade el calabacín y saltea 3-4 minutos hasta que esté tierno pero firme.','Incorpora los camarones y cocina 2-3 minutos por lado, hasta que se vuelvan rosados y opacos (no los sobrecocines, se ponen duros).','Retira del fuego, agrega jugo de limón fresco y perejil picado, mezcla bien y sirve de inmediato.']},
+      {emoji:'🥗', name:'Ensalada de atún, garbanzo y manzana', cal:400, protein:33, carbs:32, fat:14,
+        ingredients:['120g de atún en agua','80g de garbanzos cocidos','1 manzana mediana (150g) en cubos','5ml de aceite de oliva y limón'],
+        steps:['Escurre y desmenuza el atún.','Escurre y enjuaga los garbanzos.','Corta la manzana en cubos pequeños.','Mezcla todo en un bowl grande y aliña con aceite de oliva, jugo de limón, sal y pimienta.']},
+      {emoji:'🍗', name:'Ensalada de pollo, espinaca y pera', cal:410, protein:38, carbs:28, fat:14,
+        ingredients:['150g de pechuga de pollo','80g de espinaca fresca','1 pera mediana (150g) en láminas','5ml de aceite de oliva'],
+        steps:['Sazona el pollo con sal, pimienta y especias al gusto.','Calienta una sartén a fuego medio-alto y cocina el pollo 5-6 minutos por lado hasta que esté bien cocido; deja reposar 2 minutos y córtalo en tiras.','Lava la espinaca fresca y colócala como base en un plato grande.','Distribuye la pera en láminas finas sobre la espinaca.','Coloca el pollo en tiras encima y aliña todo con el aceite de oliva, sal y pimienta.']},
+      {emoji:'🐟', name:'Salmón al horno con ensalada de espinaca y limón', cal:420, protein:35, carbs:16, fat:24,
+        ingredients:['160g de salmón','Ensalada de espinaca fresca (120g)','5ml de aceite de oliva','Limón y eneldo'],
+        steps:['Precalienta el horno a 200°C.','Sazona el salmón con sal, jugo de limón y eneldo, colócalo en una bandeja con papel para hornear.','Hornea 12-15 minutos hasta que se desmenuce fácilmente con un tenedor.','Lava la espinaca y aliñala con el aceite de oliva y un poco de limón.','Sirve el salmón sobre la ensalada de espinaca.']},
+      {emoji:'🥩', name:'Carne magra con ensalada y melón', cal:400, protein:36, carbs:22, fat:16,
+        ingredients:['150g de carne de res magra','Ensalada verde mixta (100g)','150g de melón picado','Ajo y especias'],
+        steps:['Sazona la carne con ajo, sal, pimienta y especias.','Calienta una sartén a fuego medio-alto y cocina la carne 3-4 minutos por lado para término medio.','Deja reposar 2-3 minutos y corta en tiras.','Prepara la ensalada verde mixta.','Sirve la carne junto a la ensalada y el melón picado.']},
+      {emoji:'🍲', name:'Garbanzos con atún y vegetales', cal:390, protein:32, carbs:34, fat:11,
+        ingredients:['100g de garbanzos cocidos','100g de atún en agua','Zanahoria, apio y calabacín (150g)','Especias al gusto'],
+        steps:['Pica la zanahoria, el apio y el calabacín en cubos pequeños.','Calienta una sartén con una gota de aceite y saltea los vegetales 5-6 minutos hasta que estén tiernos.','Agrega los garbanzos y saltea 2-3 minutos más.','Escurre y desmenuza el atún, incorpóralo al final y mezcla bien.','Sazona con especias al gusto y sirve caliente.']},
+      {emoji:'🍠', name:'Pollo con camote asado y ensalada', cal:420, protein:35, carbs:38, fat:12,
+        ingredients:['140g de pechuga de pollo','100g de camote asado','Ensalada verde mixta (100g)','Ajo y especias'],
+        steps:['Precalienta el horno a 200°C, corta el camote en cubos y hornea 20 minutos con una gota de aceite.','Sazona el pollo con ajo, sal y pimienta.','Calienta una sartén a fuego medio-alto y cocina el pollo 5-6 minutos por lado.','Prepara la ensalada verde mixta.','Sirve el pollo junto al camote asado y la ensalada.']},
+      {emoji:'🥔', name:'Atún con ensalada de papa', cal:400, protein:31, carbs:36, fat:12,
+        ingredients:['110g de atún en agua','150g de papa cocida en cubos','Ensalada verde mixta (100g)','Limón y perejil'],
+        steps:['Cocina la papa en agua con sal 12-15 minutos hasta que esté tierna; escurre y deja enfriar, luego corta en cubos.','Escurre y desmenuza el atún.','Mezcla la papa, el atún y la ensalada verde en un bowl grande.','Aliña con jugo de limón, perejil picado, sal y pimienta.']},
     ]
   };
 
@@ -784,12 +788,12 @@
     const totalF = meals.reduce((s,m)=>s+Number(m.fat||0),0);
 
     document.getElementById('calToday').textContent = totalCal;
-    document.getElementById('calGoalText').textContent = `Meta: ${state.goal} kcal`;
+    document.getElementById('calGoalText').textContent = `Meta: ${getGoal()} kcal`;
     document.getElementById('proteinV').textContent = totalP+'g';
     document.getElementById('carbsV').textContent = totalC+'g';
     document.getElementById('fatV').textContent = totalF+'g';
 
-    const pct = Math.min(100, Math.round((totalCal/state.goal)*100));
+    const pct = Math.min(100, Math.round((totalCal/getGoal())*100));
     document.getElementById('calRing').style.setProperty('--pct', pct+'%');
     document.getElementById('calRingText').textContent = pct+'%';
 
@@ -996,7 +1000,7 @@
       const label = d.toLocaleDateString('es-ES', {weekday:'short', day:'numeric'});
       days.push({label, cal});
     }
-    const maxCal = Math.max(state.goal, ...days.map(d=>d.cal), 1);
+    const maxCal = Math.max(getGoal(), ...days.map(d=>d.cal), 1);
     body.innerHTML = `
       <div style="display:flex; align-items:flex-end; gap:8px; height:140px; margin:10px 0 4px;">
         ${days.map(d=>`
@@ -1007,7 +1011,7 @@
           </div>
         `).join('')}
       </div>
-      <div class="empty" style="text-align:left; padding:10px 0 0;">Meta diaria: ${state.goal} kcal · Racha actual: ${computeStreak()} días</div>
+      <div class="empty" style="text-align:left; padding:10px 0 0;">Meta diaria: ${getGoal()} kcal · Racha actual: ${computeStreak()} días</div>
     `;
     document.getElementById('progressModalBg').classList.add('open');
   };
@@ -1056,7 +1060,7 @@
     {id:'goal_hit', icon:'🎯', name:'Meta cumplida', desc:'Alcanza tu meta de calorías del día', check: s => {
       const today = (s.meals[todayKey()]||[]).filter(m=>m.user===currentUser);
       const total = today.reduce((a,m)=>a+Number(m.cal||0),0);
-      return total >= s.goal*0.9 && total <= s.goal*1.1;
+      return total >= getGoal()*0.9 && total <= getGoal()*1.1;
     }},
     {id:'planner', icon:'📋', name:'Planificador', desc:'Usa el Plan de hoy 5 veces', check: s => Object.values(s.meals).flat().filter(m=>m.user===currentUser && m.fromPlan).length >= 5},
     {id:'month', icon:'👑', name:'Constancia total', desc:'30 días de racha', check: s => computeStreak() >= 30},
