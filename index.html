@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -96,13 +96,13 @@
   }
   .macro-pill .v{font-size:16px;font-weight:700;}
   .macro-pill .l{font-size:10px;opacity:0.85; text-transform:uppercase; letter-spacing:0.5px;}
-
+ 
   .section-title{
     font-size:15px; font-weight:700; margin: 18px 4px 10px;
     display:flex; align-items:center; justify-content:space-between;
   }
   .section-title a{font-size:12px; color:var(--coral); font-weight:600; text-decoration:none;}
-
+ 
   .water-card{
     background:var(--card);
     border-radius:20px;
@@ -125,7 +125,7 @@
   }
   .drop.filled{background: linear-gradient(160deg, #6FE0D6, var(--mint));}
   .drop:active{transform: scale(0.85);}
-
+ 
   .meal-card{
     background:var(--card);
     border-radius:18px;
@@ -148,7 +148,7 @@
   .meal-meta{font-size:12px; color:var(--soft); margin-top:1px;}
   .meal-cal{font-weight:700; font-size:14px; color:var(--coral);}
   .del-btn{background:none;border:none;color:#ccc;font-size:18px;padding:4px 6px;}
-
+ 
   .recipe-scroll{
     display:flex; flex-direction:column; gap:10px; padding: 2px 4px 10px;
   }
@@ -175,7 +175,7 @@
   .recipe-name{font-size:14px; font-weight:700;}
   .recipe-cal{font-size:12px; color:var(--soft); margin-top:2px;}
   .recipe-card:active{transform:scale(0.98);}
-
+ 
   .plan-grid{display:flex; flex-direction:column; gap:10px; margin-bottom:6px;}
   .plan-card{
     background:var(--card);
@@ -197,7 +197,7 @@
     background: var(--mint); color:white; display:flex; align-items:center; justify-content:center;
     font-size:12px; flex-shrink:0;
   }
-
+ 
   .detail-hero{
     background: linear-gradient(135deg, var(--peach), var(--coral));
     border-radius:18px; padding:20px; color:white; text-align:center; margin-bottom:14px;
@@ -224,11 +224,11 @@
     background: var(--coral); color:white; font-size:12px; font-weight:700;
     display:flex; align-items:center; justify-content:center; margin-top:1px;
   }
-
+ 
   .empty{
     text-align:center; color:var(--soft); font-size:13px; padding:20px 0;
   }
-
+ 
   .fab{
     position:fixed; bottom:82px; right:20px;
     width:58px;height:58px;border-radius:50%;
@@ -239,7 +239,7 @@
     z-index:20;
   }
   .fab:active{transform:scale(0.92);}
-
+ 
   .tabbar{
     position:fixed; bottom:0; left:0; right:0;
     background: rgba(255,255,255,0.92);
@@ -256,7 +256,7 @@
   }
   .tab-icon{font-size:20px;}
   .tab.active{color:var(--coral);}
-
+ 
   .modal-bg{
     position:fixed; inset:0; background:rgba(43,43,58,0.4);
     display:none; align-items:flex-end; z-index:30;
@@ -288,9 +288,9 @@
   }
   .btn-cancel{background:#eee; color:var(--soft);}
   .btn-save{background: linear-gradient(135deg, var(--coral), var(--peach)); color:white;}
-
+ 
   .loading{text-align:center; padding:40px; color:var(--soft); font-size:13px;}
-
+ 
   .who-toggle{
     display:flex; gap:6px; background:#F2E9E0; border-radius:14px; padding:4px; margin-bottom:14px;
   }
@@ -299,20 +299,20 @@
 </style>
 </head>
 <body>
-
+ 
 <div class="topbar">
   <div class="brand">Nutre<span>.</span></div>
   <div class="streak" id="streakBadge">🔥 0 días</div>
 </div>
-
+ 
 <div class="container">
-
+ 
   <div class="who-toggle" id="whoToggle"></div>
-
+ 
   <div id="loadingMsg" class="loading">Cargando datos...</div>
-
+ 
   <div id="appContent" style="display:none;">
-
+ 
     <div class="hero-card">
       <div class="hero-top">
         <div>
@@ -330,33 +330,33 @@
         <div class="macro-pill"><div class="v" id="fatV">0g</div><div class="l">Grasas</div></div>
       </div>
     </div>
-
+ 
     <div class="section-title">💧 Agua <span id="waterCount" style="color:var(--soft); font-weight:600;">0/8 vasos</span></div>
     <div class="water-card">
       <div class="drop-row" id="waterRow"></div>
     </div>
-
+ 
     <div class="section-title">📋 Plan de hoy</div>
     <div class="plan-grid" id="planGrid"></div>
-
+ 
     <div class="section-title">🍽️ Registrado hoy</div>
     <div id="mealsList"></div>
-
-    <div class="section-title">✨ Recetas sugeridas</div>
+ 
+    <div class="section-title">✨ <span id="recipeSectionTitle">Recetas sugeridas</span></div>
     <div class="recipe-scroll" id="recipeScroll"></div>
     <div style="height:20px;"></div>
-
+ 
   </div>
 </div>
-
+ 
 <button class="fab" id="fabBtn">+</button>
-
+ 
 <div class="tabbar">
   <button class="tab active"><div class="tab-icon">🏠</div>Hoy</button>
   <button class="tab" id="tabHistory"><div class="tab-icon">📊</div>Progreso</button>
   <button class="tab" id="tabReminders"><div class="tab-icon">⏰</div>Horarios</button>
 </div>
-
+ 
 <!-- Modal: detalle de receta -->
 <div class="modal-bg" id="detailModalBg">
   <div class="modal">
@@ -380,7 +380,7 @@
     </div>
   </div>
 </div>
-
+ 
 <!-- Modal: agregar comida manual -->
 <div class="modal-bg" id="modalBg">
   <div class="modal">
@@ -405,7 +405,7 @@
     </div>
   </div>
 </div>
-
+ 
 <!-- Modal: progreso semanal -->
 <div class="modal-bg" id="progressModalBg">
   <div class="modal">
@@ -416,7 +416,7 @@
     </div>
   </div>
 </div>
-
+ 
 <!-- Modal: horarios -->
 <div class="modal-bg" id="remindersModalBg">
   <div class="modal">
@@ -427,42 +427,55 @@
     </div>
   </div>
 </div>
-
+ 
 <script>
 (function(){
   const USERS = ['miguel','enamorada'];
   const USER_LABELS = {miguel: 'Miguel', enamorada: 'Daniela'};
   let currentUser = 'enamorada';
-  const todayKey = () => new Date().toISOString().slice(0,10);
-
+  const todayKey = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  };
+  function getMealPeriod(){
+    const h = new Date().getHours();
+    if(h < 10) return 'desayuno';
+    if(h < 16) return 'almuerzo';
+    if(h < 23) return 'cena';
+    return 'cena'; // madrugada: mantenemos cena como última referencia del día
+  }
+ 
   const EMOJIS = ['🥗','🍳','🍲','🍗','🥩','🍚','🥑','🍎','🥪','🍜','🥞','🍕'];
   let selectedEmoji = EMOJIS[0];
-
+ 
   const RECIPES = [
-    {emoji:'🥗', name:'Bowl mediterráneo', cal:380, protein:24, carbs:38, fat:14,
+    {emoji:'🥗', name:'Bowl mediterráneo', cal:380, protein:24, carbs:38, fat:14, category:['almuerzo','cena'],
       ingredients:['120g de pollo a la plancha','80g de garbanzos cocidos','Pepino, tomate y cebolla morada','1 cda de aceite de oliva','Queso feta al gusto'],
       steps:['Saca el pollo del refrigerador 10 minutos antes de cocinar para que esté a temperatura ambiente y se cocine parejo.','Sécalo con papel absorbente (esto ayuda a que dore en vez de cocerse al vapor) y salpimienta ambos lados generosamente.','Calienta una sartén antiadherente a fuego medio-alto durante 2 minutos con unas gotas de aceite de oliva.','Coloca el pollo en la sartén y NO lo muevas los primeros 5-6 minutos, para que se forme una costra dorada.','Voltea con una espátula y cocina 5-6 minutos más por el otro lado, hasta que al presionar el centro salga jugo transparente (no rosado).','Retira el pollo del fuego y déjalo reposar 3 minutos sobre una tabla antes de cortarlo — esto evita que pierda sus jugos al cortarlo.','Mientras reposa el pollo, escurre y enjuaga los garbanzos bajo agua fría en un colador.','Pica el pepino, tomate y cebolla morada en cubos pequeños y del mismo tamaño para que se integren bien.','Corta el pollo ya reposado en tiras finas contra la fibra de la carne (esto lo hace más tierno al morder).','En un bowl hondo, coloca primero los garbanzos como base, distribuye el pollo en tiras encima y acomoda los vegetales alrededor.','Rocía con 1 cucharada de aceite de oliva en forma de hilo por toda la superficie.','Termina desmenuzando el queso feta con los dedos o un tenedor sobre todo el bowl, y sirve de inmediato.']},
-    {emoji:'🍳', name:'Tortilla de espinaca', cal:290, protein:22, carbs:10, fat:18,
+    {emoji:'🍳', name:'Tortilla de espinaca', cal:290, protein:22, carbs:10, fat:18, category:['desayuno'],
       ingredients:['3 claras + 1 huevo entero','1 taza de espinaca','Champiñones salteados','Sal, pimienta y orégano'],
       steps:['Lava bien la espinaca en un colador bajo agua fría y déjala escurrir.','Limpia los champiñones con un paño húmedo (evita mojarlos mucho, absorben agua) y córtalos en láminas finas y parejas.','Calienta una sartén antiadherente a fuego medio con una gota de aceite de oliva durante 1-2 minutos.','Agrega primero los champiñones y saltea 2-3 minutos sin tapar, moviendo ocasionalmente, hasta que suelten su agua.','Sigue cocinando 1-2 minutos más hasta que esa agua se evapore por completo y los champiñones empiecen a dorar ligeramente.','Añade la espinaca a la sartén y saltea 1-2 minutos, revolviendo, hasta que reduzca notablemente su tamaño.','Retira los vegetales del fuego y pásalos a un plato; limpia la sartén con papel si quedó muy líquida.','En un bowl aparte, casca el huevo entero y agrega las claras; bate con un tenedor 30-40 segundos hasta que se vea espumoso.','Sazona el huevo batido con sal, pimienta y una pizca de orégano, mezclando bien.','Vuelve a poner la sartén a fuego medio-bajo (importante bajar el fuego para que no se queme por fuera antes de cuajar por dentro) con una gota más de aceite.','Regresa los vegetales salteados a la sartén, distribúyelos parejo, y vierte la mezcla de huevo encima cubriendo todo.','Tapa la sartén y cocina 3-4 minutos sin remover, hasta que los bordes estén firmes y el centro casi cuajado.','Con una espátula, dobla la tortilla cuidadosamente por la mitad y cocina 30-60 segundos más de cada lado para sellar.','Retira del fuego y sirve caliente.']},
-    {emoji:'🍗', name:'Pollo al limón + quinoa', cal:420, protein:38, carbs:40, fat:11,
+    {emoji:'🍗', name:'Pollo al limón + quinoa', cal:420, protein:38, carbs:40, fat:11, category:['almuerzo','cena'],
       ingredients:['150g de pechuga de pollo','1/2 taza de quinoa cocida','Jugo de 1 limón','Brócoli al vapor','Ajo y especias al gusto'],
       steps:['En un bowl, mezcla el jugo de 1 limón entero con 1 diente de ajo bien picado, sal, pimienta y una pizca de orégano o tomillo.','Coloca la pechuga de pollo en la marinada, asegurándote de cubrirla por ambos lados, y déjala reposar 10-15 minutos en el refrigerador (si tienes más tiempo, hasta 1 hora es mejor).','Mientras marina, enjuaga 1/2 taza de quinoa cruda bajo agua fría en un colador fino (esto quita el sabor amargo natural del grano).','Coloca la quinoa en una olla pequeña con el doble de agua (proporción 1:2) y una pizca de sal; lleva a hervor.','Baja el fuego a mínimo, tapa la olla y cocina 12-15 minutos hasta que el agua se absorba por completo.','Retira del fuego, deja reposar tapada 5 minutos más, y luego esponja con un tenedor antes de servir.','Corta el brócoli en floretes medianos y colócalo en una vaporera o colador sobre agua hirviendo.','Cuece al vapor 4-5 minutos hasta que esté tierno pero aún firme al morder (evita que se pase, pierde nutrientes y color).','Retira el pollo de la marinada dejando que escurra el exceso de líquido.','Calienta una sartén a fuego medio-alto con una gota de aceite y cocina el pollo 5-6 minutos por el primer lado sin moverlo.','Voltea y cocina 5-6 minutos más por el otro lado, hasta que esté dorado por fuera y sin partes rosadas por dentro.','Deja reposar el pollo 3 minutos fuera del fuego, córtalo en tiras diagonales y sirve sobre la quinoa junto al brócoli al vapor.']},
-    {emoji:'🥑', name:'Toast de aguacate', cal:310, protein:14, carbs:32, fat:15,
+    {emoji:'🥑', name:'Toast de aguacate', cal:310, protein:14, carbs:32, fat:15, category:['desayuno'],
       ingredients:['2 rebanadas de pan integral','1/2 aguacate','1 huevo pochado','Semillas de chía','Sal y limón'],
       steps:['Pon a hervir agua en una olla pequeña (que cubra al menos 6-7 cm de profundidad) con un chorrito de vinagre blanco, que ayuda a que la clara no se disperse.','Casca el huevo en una taza pequeña o cuenco individual — nunca directamente sobre el agua, así evitas romper la yema por accidente.','Cuando el agua esté en un hervor muy suave (pequeñas burbujas, no un hervor fuerte), usa una cuchara para crear un remolino suave en el centro.','Desliza el huevo con cuidado desde la taza hacia el centro del remolino; el movimiento del agua ayuda a que la clara envuelva la yema.','Cocina exactamente 3 minutos sin tocarlo para lograr yema líquida y clara firme (4 minutos si la prefieres más cuajada).','Retira el huevo con una espumadera, dejando escurrir el exceso de agua, y colócalo sobre un papel absorbente mientras preparas el resto.','Mientras se pocha el huevo, tuesta las 2 rebanadas de pan integral en tostadora o sartén hasta que estén doradas y crujientes.','En un bowl pequeño, machaca el medio aguacate con un tenedor, agregando sal y unas gotas de jugo de limón (el limón también evita que se oxide y se ponga café).','Mezcla hasta lograr una pasta con textura — no es necesario que quede totalmente lisa, un poco de textura se siente mejor.','Unta generosamente el aguacate machacado sobre las tostadas calientes.','Coloca el huevo pochado con cuidado encima de cada tostada.','Espolvorea las semillas de chía por encima y un toque final de sal, y sirve de inmediato mientras el pan sigue crujiente.']},
-    {emoji:'🍲', name:'Sopa de lentejas', cal:260, protein:18, carbs:36, fat:5,
+    {emoji:'🍲', name:'Sopa de lentejas', cal:260, protein:18, carbs:36, fat:5, category:['almuerzo','cena'],
       ingredients:['1 taza de lentejas cocidas','Zanahoria y apio picado','Caldo de vegetales','Comino y laurel'],
       steps:['Pica la zanahoria y el apio en cubos pequeños y de tamaño uniforme, para que se cocinen parejo.','Calienta una olla mediana a fuego medio con una gota de aceite de oliva durante 1 minuto.','Agrega la zanahoria y el apio picados, y sofríe 3-4 minutos moviendo ocasionalmente, hasta que empiecen a ablandar y tomar un poco de color.','Incorpora las lentejas ya cocidas a la olla junto con el caldo de vegetales, removiendo para que todo se integre bien.','Añade el comino molido al gusto (empieza con media cucharadita) y una hoja de laurel entera.','Sube el fuego a medio-alto hasta que la sopa rompa en hervor.','En cuanto hierva, baja el fuego a lento, tapa parcialmente la olla y cocina 15 minutos, removiendo cada tanto para que no se pegue el fondo.','Si notas que la sopa está quedando muy espesa, agrega un poco más de caldo o agua caliente para ajustar la consistencia.','Prueba la sopa y ajusta la sal y el comino según tu gusto.','Retira la hoja de laurel antes de servir (no se come) y sirve bien caliente, opcionalmente con un chorrito de limón encima.']},
   ];
-
+ 
   let state = {
     goal: 1800,
     meals: {},   // { "2026-07-12": [ {emoji,name,cal,protein,carbs,fat,ts} ] }
     water: {},   // { "2026-07-12": 3 }
     streak: 0
   };
-
+ 
   // Banco de comidas: enfoque en déficit moderado + proteína alta
   // (recomposición corporal: bajar grasa mientras se mantiene/gana músculo)
   const MEAL_BANK = {
@@ -518,13 +531,13 @@
         steps:['Precalienta el horno a 200°C y forra una bandeja con papel para hornear.','Lava los espárragos y corta la parte final más dura y fibrosa del tallo (dobla el espárrago, se rompe naturalmente donde empieza la parte tierna).','Coloca el salmón y los espárragos sobre la bandeja.','Baña ambos con el aceite de oliva, el jugo de medio limón y espolvorea eneldo fresco o seco, sal y pimienta.','Corta unas rodajas finas de limón y colócalas encima del salmón para más sabor durante el horneado.','Hornea 12-15 minutos, dependiendo del grosor del salmón, hasta que se desmenuce fácilmente con un tenedor y los espárragos estén tiernos.','Retira del horno y deja reposar 2 minutos antes de servir.']},
     ]
   };
-
+ 
   function dayIndex(){
     const start = new Date(new Date().getFullYear(),0,0);
     const diff = new Date() - start;
     return Math.floor(diff / (1000*60*60*24));
   }
-
+ 
   function getTodaysPlan(){
     const idx = dayIndex();
     return {
@@ -533,7 +546,7 @@
       cena: MEAL_BANK.cena[(idx+2) % MEAL_BANK.cena.length],
     };
   }
-
+ 
   async function loadState(){
     try{
       const raw = localStorage.getItem('nutri-state');
@@ -547,7 +560,7 @@
     document.getElementById('appContent').style.display='block';
     render();
   }
-
+ 
   async function saveState(){
     try{
       localStorage.setItem('nutri-state', JSON.stringify(state));
@@ -555,7 +568,7 @@
       console.error('Error guardando datos', e);
     }
   }
-
+ 
   function buildWhoToggle(){
     const el = document.getElementById('whoToggle');
     el.innerHTML = USERS.map(u => `<button class="who-btn ${u===currentUser?'active':''}" data-u="${u}">${USER_LABELS[u]}</button>`).join('');
@@ -563,28 +576,28 @@
       btn.onclick = ()=>{ currentUser = btn.dataset.u; buildWhoToggle(); render(); };
     });
   }
-
+ 
   function getTodayMeals(){
     return (state.meals[todayKey()] || []).filter(m => m.user === currentUser);
   }
-
+ 
   function render(){
     const meals = getTodayMeals();
     const totalCal = meals.reduce((s,m)=>s+Number(m.cal||0),0);
     const totalP = meals.reduce((s,m)=>s+Number(m.protein||0),0);
     const totalC = meals.reduce((s,m)=>s+Number(m.carbs||0),0);
     const totalF = meals.reduce((s,m)=>s+Number(m.fat||0),0);
-
+ 
     document.getElementById('calToday').textContent = totalCal;
     document.getElementById('calGoalText').textContent = `Meta: ${state.goal} kcal`;
     document.getElementById('proteinV').textContent = totalP+'g';
     document.getElementById('carbsV').textContent = totalC+'g';
     document.getElementById('fatV').textContent = totalF+'g';
-
+ 
     const pct = Math.min(100, Math.round((totalCal/state.goal)*100));
     document.getElementById('calRing').style.setProperty('--pct', pct+'%');
     document.getElementById('calRingText').textContent = pct+'%';
-
+ 
     // water
     const wKey = todayKey()+'_'+currentUser;
     const wCount = state.water[wKey] || 0;
@@ -601,10 +614,10 @@
       };
       waterRow.appendChild(d);
     }
-
+ 
     // streak
     document.getElementById('streakBadge').textContent = `🔥 ${state.streak||0} días`;
-
+ 
     // plan de hoy
     const plan = getTodaysPlan();
     const planGrid = document.getElementById('planGrid');
@@ -631,7 +644,7 @@
         openDetail(plan[slot], slot);
       };
     });
-
+ 
     // meals list
     const list = document.getElementById('mealsList');
     if(meals.length === 0){
@@ -658,23 +671,30 @@
         };
       });
     }
-
-    // recipes
+ 
+    // recipes (filtradas según la hora del día)
+    const period = getMealPeriod();
+    const PERIOD_LABELS = {desayuno:'Ideas para desayuno', almuerzo:'Ideas para almuerzo', cena:'Ideas para cena'};
+    document.getElementById('recipeSectionTitle').textContent = PERIOD_LABELS[period];
+    const filteredRecipes = RECIPES.filter(r => (r.category||[]).includes(period));
     const recipeScroll = document.getElementById('recipeScroll');
-    recipeScroll.innerHTML = RECIPES.map((r,i)=>`
-      <div class="recipe-card" data-idx="${i}">
+    recipeScroll.innerHTML = filteredRecipes.map((r)=>{
+      const realIdx = RECIPES.indexOf(r);
+      return `
+      <div class="recipe-card" data-idx="${realIdx}">
         <div class="recipe-img">${r.emoji}</div>
         <div class="recipe-body">
           <div class="recipe-name">${escapeHtml(r.name)}</div>
           <div class="recipe-cal">${r.cal} kcal</div>
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('') || '<div class="empty">No hay recetas para este horario ahora mismo.</div>';
     recipeScroll.querySelectorAll('.recipe-card').forEach(card=>{
       card.onclick = ()=> openDetail(RECIPES[Number(card.dataset.idx)], null);
     });
   }
-
+ 
   // ---- Modal de detalle de receta ----
   let activeDetail = null; // {meal, slot}
   function openDetail(meal, slot){
@@ -687,14 +707,14 @@
     document.getElementById('detailFat').textContent = (meal.fat||0)+'g';
     document.getElementById('detailIngredients').innerHTML = (meal.ingredients||[]).map(i=>`<li>${escapeHtml(i)}</li>`).join('');
     document.getElementById('detailSteps').innerHTML = (meal.steps||[]).map((s,i)=>`<li><span class="stepnum">${i+1}</span><span>${escapeHtml(s)}</span></li>`).join('') || '<li style="color:var(--soft);">Preparación no disponible.</li>';
-
+ 
     const key = todayKey();
     const already = slot && (state.meals[key]||[]).some(m=>m.user===currentUser && m.fromPlan && m.slot===slot);
     const addBtn = document.getElementById('detailAddBtn');
     addBtn.textContent = already ? 'Ya agregado ✓' : 'Agregar al diario';
     addBtn.disabled = !!already;
     addBtn.style.opacity = already ? '0.5' : '1';
-
+ 
     document.getElementById('detailModalBg').classList.add('open');
   }
   document.getElementById('detailCancelBtn').onclick = ()=>{
@@ -717,11 +737,11 @@
     document.getElementById('detailModalBg').classList.remove('open');
     render();
   };
-
+ 
   function escapeHtml(s){
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
-
+ 
   function buildEmojiGrid(){
     const grid = document.getElementById('emojiGrid');
     grid.innerHTML = EMOJIS.map(e=>`<button class="emoji-opt ${e===selectedEmoji?'sel':''}" data-e="${e}">${e}</button>`).join('');
@@ -729,7 +749,7 @@
       b.onclick = ()=>{ selectedEmoji = b.dataset.e; buildEmojiGrid(); };
     });
   }
-
+ 
   document.getElementById('fabBtn').onclick = ()=>{
     selectedEmoji = EMOJIS[0];
     document.getElementById('mealName').value='';
@@ -767,7 +787,7 @@
     document.getElementById('modalBg').classList.remove('open');
     render();
   };
-
+ 
   // ---- Tab: Progreso semanal ----
   document.getElementById('tabHistory').onclick = ()=>{
     const body = document.getElementById('progressBody');
@@ -802,7 +822,7 @@
   document.getElementById('progressModalBg').onclick = (e)=>{
     if(e.target.id==='progressModalBg') document.getElementById('progressModalBg').classList.remove('open');
   };
-
+ 
   // ---- Tab: Horarios de comida ----
   const DEFAULT_TIMES = [
     {emoji:'🍳', label:'Desayuno', time:'07:30'},
@@ -829,10 +849,11 @@
   document.getElementById('remindersModalBg').onclick = (e)=>{
     if(e.target.id==='remindersModalBg') document.getElementById('remindersModalBg').classList.remove('open');
   };
-
+ 
   buildWhoToggle();
   loadState();
 })();
 </script>
 </body>
 </html>
+ 
