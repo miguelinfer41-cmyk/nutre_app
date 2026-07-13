@@ -1491,6 +1491,11 @@
     `;
     document.getElementById('shoppingModalBg').classList.add('open');
   };
+  // jsPDF no soporta emojis con la fuente estándar; los quitamos solo para el texto del PDF
+  function stripEmojiForPdf(s){
+    return s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+  }
+
   document.getElementById('shoppingPdfBtn').onclick = ()=>{
     const bank = currentUser === 'miguel' ? MEAL_BANK_VEG : MEAL_BANK;
     const { items, freeformLines } = buildShoppingList(bank);
@@ -1533,10 +1538,12 @@
         // título de categoría
         doc.setFillColor(...CREAM);
         doc.roundedRect(14, y-6, pageW-28, 10, 3, 3, 'F');
+        doc.setFillColor(...PEACH);
+        doc.roundedRect(18, y-4, 3, 6, 1, 1, 'F');
         doc.setTextColor(...INK);
         doc.setFont('helvetica','bold');
         doc.setFontSize(11);
-        doc.text(cat, 18, y+1);
+        doc.text(stripEmojiForPdf(cat), 25, y+1);
         y += 12;
         doc.setFont('helvetica','normal');
         doc.setFontSize(11);
@@ -1561,10 +1568,12 @@
         if(y > 265){ doc.addPage(); y = 20; }
         doc.setFillColor(...CREAM);
         doc.roundedRect(14, y-6, pageW-28, 10, 3, 3, 'F');
+        doc.setFillColor(...PEACH);
+        doc.roundedRect(18, y-4, 3, 6, 1, 1, 'F');
         doc.setTextColor(...INK);
         doc.setFont('helvetica','bold');
         doc.setFontSize(11);
-        doc.text('🧂 Condimentos y al gusto', 18, y+1);
+        doc.text('Condimentos y al gusto', 25, y+1);
         y += 12;
         doc.setFont('helvetica','normal');
         doc.setFontSize(11);
