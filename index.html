@@ -251,6 +251,25 @@
     background: var(--coral); color:white; font-size:12px; font-weight:700;
     display:flex; align-items:center; justify-content:center; margin-top:1px;
   }
+  .portion-row{ display:flex; gap:8px; margin-bottom:4px; }
+  .portion-btn{
+    flex:1; padding:10px 4px; border-radius:12px; border:2px solid #eee; background:white;
+    font-size:13px; font-weight:700; color:var(--soft);
+  }
+  .portion-btn.sel{ border-color:var(--coral); background:#FFF0EE; color:var(--coral); }
+
+  .badge-toast{
+    position:fixed; top:-100px; left:16px; right:16px;
+    background: linear-gradient(135deg, var(--ink), #3D3D52);
+    color:white; border-radius:18px; padding:14px 16px;
+    display:flex; align-items:center; gap:12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    z-index:50; transition: top 0.4s cubic-bezier(.34,1.56,.64,1);
+  }
+  .badge-toast.show{ top:16px; }
+  .bt-icon{ font-size:30px; }
+  .bt-title{ font-size:11px; opacity:0.75; text-transform:uppercase; letter-spacing:0.5px; }
+  .bt-name{ font-size:14px; font-weight:700; }
 
   .empty{
     text-align:center; color:var(--soft); font-size:13px; padding:20px 0;
@@ -363,10 +382,17 @@
       <div class="drop-row" id="waterRow"></div>
     </div>
 
-    <div class="section-title">📋 Plan de hoy</div>
+    <div class="section-title">📋 Plan de hoy <a href="#" id="shoppingListBtn">Lista de compras</a></div>
     <div class="plan-grid" id="planGrid"></div>
 
-    <div class="section-title">🍽️ Registrado hoy</div>
+    <div class="section-title">
+      🍽️ Registrado
+      <span style="display:flex; align-items:center; gap:6px;">
+        <button id="prevDayBtn" style="background:none;border:none;font-size:16px;color:var(--soft);padding:4px 8px;">‹</button>
+        <span id="mealsDateLabel" style="font-size:12px; font-weight:600; color:var(--soft); min-width:70px; text-align:center;">Hoy</span>
+        <button id="nextDayBtn" style="background:none;border:none;font-size:16px;color:var(--soft);padding:4px 8px;">›</button>
+      </span>
+    </div>
     <div id="mealsList"></div>
 
     <div class="section-title">✨ <span id="recipeSectionTitle">Recetas sugeridas</span></div>
@@ -377,6 +403,14 @@
 </div>
 
 <button class="fab" id="fabBtn">+</button>
+
+<div class="badge-toast" id="badgeToast">
+  <span class="bt-icon" id="badgeToastIcon">🏆</span>
+  <div>
+    <div class="bt-title">¡Logro desbloqueado!</div>
+    <div class="bt-name" id="badgeToastName">—</div>
+  </div>
+</div>
 
 <div class="tabbar">
   <button class="tab active"><div class="tab-icon">🏠</div>Hoy</button>
@@ -402,9 +436,30 @@
     <ul class="ing-list" id="detailIngredients"></ul>
     <label style="font-size:12px; font-weight:600; color:var(--soft); display:block; margin-bottom:8px;">Preparación</label>
     <ol class="steps-list" id="detailSteps"></ol>
+    <label style="font-size:12px; font-weight:600; color:var(--soft); display:block; margin-bottom:8px;">Porción</label>
+    <div class="portion-row" id="portionRow"></div>
     <div class="modal-actions">
       <button class="btn btn-cancel" id="detailCancelBtn">Cerrar</button>
       <button class="btn btn-save" id="detailAddBtn">Agregar al diario</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: editar comida registrada -->
+<div class="modal-bg" id="editMealModalBg">
+  <div class="modal">
+    <h3 id="editMealName">Editar comida</h3>
+    <label style="font-size:12px; font-weight:600; color:var(--soft); display:block; margin-bottom:8px;">Porción</label>
+    <div class="portion-row" id="editPortionRow"></div>
+    <div class="detail-macros" style="margin-top:14px; background:var(--cream); border-radius:14px; padding:12px;">
+      <div class="detail-macro" style="background:white;"><div class="v" id="editCalPreview" style="color:var(--ink);">0</div><div class="l" style="color:var(--soft);">kcal</div></div>
+      <div class="detail-macro" style="background:white;"><div class="v" id="editProteinPreview" style="color:var(--ink);">0g</div><div class="l" style="color:var(--soft);">Prot</div></div>
+      <div class="detail-macro" style="background:white;"><div class="v" id="editCarbsPreview" style="color:var(--ink);">0g</div><div class="l" style="color:var(--soft);">Carbos</div></div>
+      <div class="detail-macro" style="background:white;"><div class="v" id="editFatPreview" style="color:var(--ink);">0g</div><div class="l" style="color:var(--soft);">Grasas</div></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" id="editMealDeleteBtn" style="color:var(--coral);">Eliminar</button>
+      <button class="btn btn-save" id="editMealSaveBtn">Guardar</button>
     </div>
   </div>
 </div>
@@ -467,11 +522,23 @@
   </div>
 </div>
 
+<!-- Modal: lista de compras -->
+<div class="modal-bg" id="shoppingModalBg">
+  <div class="modal">
+    <h3>🛒 Lista de compras · 7 días</h3>
+    <div id="shoppingBody"></div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" id="shoppingCloseBtn" style="flex:1;">Cerrar</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   const USERS = ['miguel','enamorada'];
   const USER_LABELS = {miguel: 'Miguel', enamorada: 'Daniela'};
   let currentUser = 'enamorada';
+  let viewDate = null; // null = hoy; si no, string YYYY-MM-DD
   try {
     const savedUser = localStorage.getItem('nutri-current-user');
     if(savedUser === 'miguel' || savedUser === 'enamorada') currentUser = savedUser;
@@ -637,7 +704,10 @@
   let state = {
     goal: 1800,
     meals: {},   // { "2026-07-12": [ {emoji,name,cal,protein,carbs,fat,ts} ] }
-    water: {}    // { "2026-07-12_user": 3 }
+    water: {},   // { "2026-07-12_user": 3 }
+    weights: {}, // { "2026-07-12_user": 53.8 }
+    notes: {},   // { "2026-07-12_user": "texto" }
+    seenBadges: {} // { user: ['first_meal', ...] }
   };
 
   // Banco de comidas: enfoque en déficit moderado + proteína alta
@@ -753,6 +823,9 @@
     }
     document.getElementById('loadingMsg').style.display='none';
     document.getElementById('appContent').style.display='block';
+    if(!state.seenBadges[currentUser]){
+      state.seenBadges[currentUser] = BADGES.filter(b=>b.check(state)).map(b=>b.id);
+    }
     render();
   }
 
@@ -776,9 +849,11 @@
     });
   }
 
+  function getViewKey(){ return viewDate || todayKey(); }
   function getTodayMeals(){
-    return (state.meals[todayKey()] || []).filter(m => m.user === currentUser);
+    return (state.meals[getViewKey()] || []).filter(m => m.user === currentUser);
   }
+  function isViewingToday(){ return !viewDate || viewDate === todayKey(); }
 
   function render(){
     const meals = getTodayMeals();
@@ -809,7 +884,7 @@
       d.textContent = '💧';
       d.onclick = ()=>{
         state.water[wKey] = (i < wCount) ? i : i+1;
-        saveState(); render();
+        saveState(); checkNewBadges(); render();
       };
       waterRow.appendChild(d);
     }
@@ -846,14 +921,19 @@
 
     // meals list
     const list = document.getElementById('mealsList');
+    const dateLabel = document.getElementById('mealsDateLabel');
+    if(dateLabel){
+      const d = viewDate ? new Date(viewDate+'T12:00:00') : new Date();
+      dateLabel.textContent = isViewingToday() ? 'Hoy' : d.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'short'});
+    }
     if(meals.length === 0){
-      list.innerHTML = '<div class="empty">Aún no registras comidas hoy 🍽️</div>';
+      list.innerHTML = `<div class="empty">${isViewingToday() ? 'Aún no registras comidas hoy 🍽️' : 'No hay comidas registradas este día'}</div>`;
     } else {
       list.innerHTML = meals.map((m,idx)=>`
-        <div class="meal-card">
+        <div class="meal-card" data-idx="${idx}">
           <div class="meal-emoji" style="background:#FFF0EE;">${m.emoji}</div>
           <div class="meal-info">
-            <div class="meal-name">${escapeHtml(m.name)}</div>
+            <div class="meal-name">${escapeHtml(m.name)}${m.factor && m.factor!==1 ? ` <span style="color:var(--soft); font-weight:500;">(${m.factor}x)</span>` : ''}</div>
             <div class="meal-meta">P ${m.protein||0}g · C ${m.carbs||0}g · G ${m.fat||0}g</div>
           </div>
           <div class="meal-cal">${m.cal} kcal</div>
@@ -861,13 +941,17 @@
         </div>
       `).join('');
       list.querySelectorAll('.del-btn').forEach(btn=>{
-        btn.onclick = ()=>{
-          const allToday = state.meals[todayKey()] || [];
+        btn.onclick = (e)=>{
+          e.stopPropagation();
+          const allToday = state.meals[getViewKey()] || [];
           const mine = allToday.filter(m=>m.user===currentUser);
           const target = mine[Number(btn.dataset.idx)];
-          state.meals[todayKey()] = allToday.filter(m => m !== target);
+          state.meals[getViewKey()] = allToday.filter(m => m !== target);
           saveState(); render();
         };
+      });
+      list.querySelectorAll('.meal-card').forEach(card=>{
+        card.onclick = ()=> openEditMeal(Number(card.dataset.idx));
       });
     }
 
@@ -895,17 +979,33 @@
   }
 
   // ---- Modal de detalle de receta ----
+  const PORTION_FACTORS = [0.5, 0.75, 1, 1.5, 2];
   let activeDetail = null; // {meal, slot}
+  let detailFactor = 1;
+  function renderPortionRow(){
+    const row = document.getElementById('portionRow');
+    row.innerHTML = PORTION_FACTORS.map(f=>`<button class="portion-btn ${f===detailFactor?'sel':''}" data-f="${f}">${f}x</button>`).join('');
+    row.querySelectorAll('.portion-btn').forEach(btn=>{
+      btn.onclick = ()=>{ detailFactor = Number(btn.dataset.f); updateDetailPreview(); };
+    });
+  }
+  function updateDetailPreview(){
+    if(!activeDetail) return;
+    const m = activeDetail.meal;
+    document.getElementById('detailCal').textContent = Math.round(m.cal*detailFactor);
+    document.getElementById('detailProtein').textContent = Math.round((m.protein||0)*detailFactor)+'g';
+    document.getElementById('detailCarbs').textContent = Math.round((m.carbs||0)*detailFactor)+'g';
+    document.getElementById('detailFat').textContent = Math.round((m.fat||0)*detailFactor)+'g';
+    renderPortionRow();
+  }
   function openDetail(meal, slot){
     activeDetail = {meal, slot};
+    detailFactor = 1;
     document.getElementById('detailEmoji').textContent = meal.emoji;
     document.getElementById('detailName').textContent = meal.name;
-    document.getElementById('detailCal').textContent = meal.cal;
-    document.getElementById('detailProtein').textContent = (meal.protein||0)+'g';
-    document.getElementById('detailCarbs').textContent = (meal.carbs||0)+'g';
-    document.getElementById('detailFat').textContent = (meal.fat||0)+'g';
     document.getElementById('detailIngredients').innerHTML = (meal.ingredients||[]).map(i=>`<li>${escapeHtml(i)}</li>`).join('');
     document.getElementById('detailSteps').innerHTML = (meal.steps||[]).map((s,i)=>`<li><span class="stepnum">${i+1}</span><span>${escapeHtml(s)}</span></li>`).join('') || '<li style="color:var(--soft);">Preparación no disponible.</li>';
+    updateDetailPreview();
 
     const key = todayKey();
     const already = slot && (state.meals[key]||[]).some(m=>m.user===currentUser && m.fromPlan && m.slot===slot);
@@ -928,12 +1028,77 @@
     const key = todayKey();
     if(!state.meals[key]) state.meals[key] = [];
     state.meals[key].push({
-      emoji: meal.emoji, name: meal.name, cal: meal.cal,
-      protein: meal.protein, carbs: meal.carbs, fat: meal.fat,
+      emoji: meal.emoji, name: meal.name,
+      cal: Math.round(meal.cal*detailFactor), protein: Math.round((meal.protein||0)*detailFactor),
+      carbs: Math.round((meal.carbs||0)*detailFactor), fat: Math.round((meal.fat||0)*detailFactor),
+      baseCal: meal.cal, baseProtein: meal.protein||0, baseCarbs: meal.carbs||0, baseFat: meal.fat||0,
+      factor: detailFactor,
       user: currentUser, ts: Date.now(), fromPlan: !!slot, slot: slot||null
     });
     await saveState();
     document.getElementById('detailModalBg').classList.remove('open');
+    checkNewBadges();
+    render();
+  };
+
+  // ---- Editar comida ya registrada ----
+  let editingIdx = null;
+  let editFactor = 1;
+  function renderEditPortionRow(){
+    const row = document.getElementById('editPortionRow');
+    row.innerHTML = PORTION_FACTORS.map(f=>`<button class="portion-btn ${f===editFactor?'sel':''}" data-f="${f}">${f}x</button>`).join('');
+    row.querySelectorAll('.portion-btn').forEach(btn=>{
+      btn.onclick = ()=>{ editFactor = Number(btn.dataset.f); updateEditPreview(); };
+    });
+  }
+  function updateEditPreview(){
+    const meals = getTodayMeals();
+    const m = meals[editingIdx];
+    if(!m) return;
+    const baseCal = m.baseCal || m.cal, baseP = m.baseProtein||m.protein||0, baseC = m.baseCarbs||m.carbs||0, baseF = m.baseFat||m.fat||0;
+    document.getElementById('editCalPreview').textContent = Math.round(baseCal*editFactor);
+    document.getElementById('editProteinPreview').textContent = Math.round(baseP*editFactor)+'g';
+    document.getElementById('editCarbsPreview').textContent = Math.round(baseC*editFactor)+'g';
+    document.getElementById('editFatPreview').textContent = Math.round(baseF*editFactor)+'g';
+    renderEditPortionRow();
+  }
+  function openEditMeal(idx){
+    const meals = getTodayMeals();
+    const m = meals[idx];
+    if(!m) return;
+    editingIdx = idx;
+    editFactor = m.factor || 1;
+    document.getElementById('editMealName').textContent = m.name;
+    updateEditPreview();
+    document.getElementById('editMealModalBg').classList.add('open');
+  }
+  document.getElementById('editMealModalBg').onclick = (e)=>{
+    if(e.target.id==='editMealModalBg') document.getElementById('editMealModalBg').classList.remove('open');
+  };
+  document.getElementById('editMealSaveBtn').onclick = async ()=>{
+    const allMeals = state.meals[getViewKey()] || [];
+    const mine = allMeals.filter(m=>m.user===currentUser);
+    const target = mine[editingIdx];
+    if(!target) return;
+    const baseCal = target.baseCal || target.cal, baseP = target.baseProtein||target.protein||0, baseC = target.baseCarbs||target.carbs||0, baseF = target.baseFat||target.fat||0;
+    target.baseCal = baseCal; target.baseProtein = baseP; target.baseCarbs = baseC; target.baseFat = baseF;
+    target.factor = editFactor;
+    target.cal = Math.round(baseCal*editFactor);
+    target.protein = Math.round(baseP*editFactor);
+    target.carbs = Math.round(baseC*editFactor);
+    target.fat = Math.round(baseF*editFactor);
+    await saveState();
+    document.getElementById('editMealModalBg').classList.remove('open');
+    render();
+  };
+  document.getElementById('editMealDeleteBtn').onclick = async ()=>{
+    const allMeals = state.meals[getViewKey()] || [];
+    const mine = allMeals.filter(m=>m.user===currentUser);
+    const target = mine[editingIdx];
+    if(!target) return;
+    state.meals[getViewKey()] = allMeals.filter(m => m !== target);
+    await saveState();
+    document.getElementById('editMealModalBg').classList.remove('open');
     render();
   };
 
@@ -984,6 +1149,7 @@
     state.meals[key].push(meal);
     await saveState();
     document.getElementById('modalBg').classList.remove('open');
+    checkNewBadges();
     render();
   };
 
@@ -1001,6 +1167,36 @@
       days.push({label, cal});
     }
     const maxCal = Math.max(getGoal(), ...days.map(d=>d.cal), 1);
+
+    // peso: últimos registros para graficar
+    const weightEntries = Object.keys(state.weights)
+      .filter(k=>k.endsWith('_'+currentUser))
+      .map(k=>({date:k.replace('_'+currentUser,''), kg:state.weights[k]}))
+      .sort((a,b)=>a.date.localeCompare(b.date))
+      .slice(-8);
+    const wKey = todayKey()+'_'+currentUser;
+    const todayWeight = state.weights[wKey] || '';
+    let weightChart = '';
+    if(weightEntries.length >= 2){
+      const kgs = weightEntries.map(w=>w.kg);
+      const minW = Math.min(...kgs), maxW = Math.max(...kgs);
+      const range = Math.max(0.5, maxW-minW);
+      weightChart = `
+        <div style="display:flex; align-items:flex-end; gap:6px; height:70px; margin:10px 0 4px;">
+          ${weightEntries.map(w=>`
+            <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%;">
+              <div style="font-size:9px; color:var(--soft); margin-bottom:2px;">${w.kg}</div>
+              <div style="width:100%; border-radius:6px 6px 0 0; background:linear-gradient(180deg, var(--mint), var(--leaf)); height:${Math.max(8,((w.kg-minW)/range)*100)}%;"></div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // notas del día
+    const notesKey = todayKey()+'_'+currentUser;
+    const savedNote = state.notes[notesKey] || '';
+
     body.innerHTML = `
       <div style="display:flex; align-items:flex-end; gap:8px; height:140px; margin:10px 0 4px;">
         ${days.map(d=>`
@@ -1011,8 +1207,30 @@
           </div>
         `).join('')}
       </div>
-      <div class="empty" style="text-align:left; padding:10px 0 0;">Meta diaria: ${getGoal()} kcal · Racha actual: ${computeStreak()} días</div>
+      <div class="empty" style="text-align:left; padding:6px 0 14px;">Meta diaria: ${getGoal()} kcal · Racha actual: ${computeStreak()} días</div>
+
+      <label style="font-size:12px; font-weight:600; color:var(--soft); display:block; margin-bottom:8px;">⚖️ Peso corporal</label>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <input type="number" step="0.1" id="weightInput" placeholder="Kg de hoy" value="${todayWeight}" style="flex:1; padding:12px 14px; border-radius:12px; border:1px solid #eee; font-size:15px; background:white;">
+        <button class="btn btn-save" id="saveWeightBtn" style="flex:0 0 auto; padding:12px 18px;">Guardar</button>
+      </div>
+      ${weightChart}
+
+      <label style="font-size:12px; font-weight:600; color:var(--soft); display:block; margin:16px 0 8px;">📝 Notas de hoy</label>
+      <textarea id="notesInput" placeholder="¿Cómo te sentiste hoy? Energía, antojos, entrenamiento..." style="width:100%; min-height:70px; padding:12px 14px; border-radius:12px; border:1px solid #eee; font-size:14px; background:white; font-family:inherit; resize:vertical;">${escapeHtml(savedNote)}</textarea>
     `;
+    document.getElementById('saveWeightBtn').onclick = async ()=>{
+      const val = Number(document.getElementById('weightInput').value);
+      if(!val || val<=0) return;
+      state.weights[wKey] = val;
+      await saveState();
+      checkNewBadges();
+      document.getElementById('tabHistory').click();
+    };
+    document.getElementById('notesInput').onblur = async (e)=>{
+      state.notes[notesKey] = e.target.value;
+      await saveState();
+    };
     document.getElementById('progressModalBg').classList.add('open');
   };
   document.getElementById('progressCloseBtn').onclick = ()=>{
@@ -1065,6 +1283,25 @@
     {id:'planner', icon:'📋', name:'Planificador', desc:'Usa el Plan de hoy 5 veces', check: s => Object.values(s.meals).flat().filter(m=>m.user===currentUser && m.fromPlan).length >= 5},
     {id:'month', icon:'👑', name:'Constancia total', desc:'30 días de racha', check: s => computeStreak() >= 30},
   ];
+  function checkNewBadges(){
+    const seen = state.seenBadges[currentUser] || [];
+    const unlockedNow = BADGES.filter(b=>b.check(state)).map(b=>b.id);
+    const newOnes = unlockedNow.filter(id=>!seen.includes(id));
+    if(newOnes.length > 0){
+      state.seenBadges[currentUser] = unlockedNow;
+      saveState();
+      const badge = BADGES.find(b=>b.id===newOnes[0]);
+      showBadgeToast(badge);
+    }
+  }
+  function showBadgeToast(badge){
+    const toast = document.getElementById('badgeToast');
+    document.getElementById('badgeToastIcon').textContent = badge.icon;
+    document.getElementById('badgeToastName').textContent = badge.name;
+    toast.classList.add('show');
+    setTimeout(()=> toast.classList.remove('show'), 3200);
+  }
+
   document.getElementById('tabAchievements').onclick = ()=>{
     const grid = document.getElementById('badgeGrid');
     grid.innerHTML = BADGES.map(b=>{
@@ -1084,6 +1321,58 @@
   };
   document.getElementById('achievementsModalBg').onclick = (e)=>{
     if(e.target.id==='achievementsModalBg') document.getElementById('achievementsModalBg').classList.remove('open');
+  };
+
+  // ---- Navegación de historial de comidas ----
+  document.getElementById('prevDayBtn').onclick = ()=>{
+    const d = viewDate ? new Date(viewDate+'T12:00:00') : new Date();
+    d.setDate(d.getDate()-1);
+    viewDate = todayKey(d);
+    render();
+  };
+  document.getElementById('nextDayBtn').onclick = ()=>{
+    if(isViewingToday()) return;
+    const d = new Date(viewDate+'T12:00:00');
+    d.setDate(d.getDate()+1);
+    const next = todayKey(d);
+    viewDate = (next === todayKey()) ? null : next;
+    render();
+  };
+
+  // ---- Lista de compras semanal ----
+  document.getElementById('shoppingListBtn').onclick = (e)=>{
+    e.preventDefault();
+    const bank = currentUser === 'miguel' ? MEAL_BANK_VEG : MEAL_BANK;
+    const idx = dayIndex();
+    const counts = {};
+    for(let i=0;i<7;i++){
+      const dIdx = idx + i;
+      const plan = {
+        desayuno: bank.desayuno[dIdx % bank.desayuno.length],
+        almuerzo: bank.almuerzo[(dIdx+1) % bank.almuerzo.length],
+        cena: bank.cena[(dIdx+2) % bank.cena.length],
+      };
+      ['desayuno','almuerzo','cena'].forEach(slot=>{
+        (plan[slot].ingredients||[]).forEach(ing=>{
+          counts[ing] = (counts[ing]||0) + 1;
+        });
+      });
+    }
+    const items = Object.keys(counts).sort();
+    const body = document.getElementById('shoppingBody');
+    body.innerHTML = `
+      <div class="empty" style="text-align:left; padding:0 0 10px;">Basado en tu plan de los próximos 7 días (${USER_LABELS[currentUser]}).</div>
+      <ul class="ing-list">
+        ${items.map(i=>`<li>${escapeHtml(i)}${counts[i]>1 ? ` <span style="color:var(--soft); font-weight:600;">×${counts[i]}</span>` : ''}</li>`).join('')}
+      </ul>
+    `;
+    document.getElementById('shoppingModalBg').classList.add('open');
+  };
+  document.getElementById('shoppingCloseBtn').onclick = ()=>{
+    document.getElementById('shoppingModalBg').classList.remove('open');
+  };
+  document.getElementById('shoppingModalBg').onclick = (e)=>{
+    if(e.target.id==='shoppingModalBg') document.getElementById('shoppingModalBg').classList.remove('open');
   };
 
   buildWhoToggle();
